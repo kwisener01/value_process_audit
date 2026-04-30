@@ -291,6 +291,13 @@ async def discover_tools(project_id: str, user=Depends(get_current_user)):
         )
     except Exception as e:
         logger.exception("discover failed")
+        msg = str(e)
+        low = msg.lower()
+        if "401" in low or "quota" in low or "insufficient" in low or "unauthorized" in low:
+            raise HTTPException(
+                status_code=502,
+                detail="Web research provider rejected the request (Perplexity quota/key issue). Please update PERPLEXITY_API_KEY and retry.",
+            )
         raise HTTPException(status_code=500, detail=f"Discovery failed: {e}")
 
     fetched_at = datetime.now(timezone.utc).isoformat()
