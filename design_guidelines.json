@@ -1,0 +1,102 @@
+{
+  "theme": "light",
+  "archetype": "Archetype 4: Swiss & High-Contrast",
+  "design_philosophy": "Objective, rigid, and functional. Expose the skeleton of the workflow mapping process through brutalist grid structures and extreme clarity. Color is functional, not decorative. Avoid the 'soft SaaS' look entirely.",
+  "colors": {
+    "background": "#FFFFFF",
+    "background_secondary": "#F8F9FA",
+    "primary": "#002FA7",
+    "primary_hover": "#001D66",
+    "accent": "#FF3B30",
+    "text_main": "#0A0A0A",
+    "text_muted": "#6B7280",
+    "border": "#E5E7EB",
+    "success": "#059669",
+    "warning": "#D97706"
+  },
+  "typography": {
+    "heading_font": "Cabinet Grotesk",
+    "body_font": "IBM Plex Sans",
+    "rules": [
+      "Use extremely tight tracking (tracking-tighter) on headings > text-3xl.",
+      "Overlines/Labels must be uppercase, tracking-[0.2em], text-xs.",
+      "Limit max heading size to text-6xl on desktop, text-4xl on mobile.",
+      "Do NOT center align text by default, stick to left-alignment to respect the Swiss grid.",
+      "Ensure heading font (Cabinet Grotesk) and body font (IBM Plex Sans) are imported in the CSS."
+    ]
+  },
+  "spacing_and_layout": {
+    "marketing_pages": "Use the Tetris Grid (Mode A). Wide gaps (gap-8 to gap-12). Leave negative space. Heavy padding (p-12 to p-24) inside structural blocks. Overlap elements to break boxy monotony.",
+    "dashboard_pages": "Use the Control Room Grid (Mode B). Strict hierarchy, dense spacing (gap-4). Every pixel must be utilized with h-full matching. Never leave jagged bottoms in widgets.",
+    "border_radius": "rounded-none or max rounded-sm. Keep it sharp and authoritative.",
+    "surfaces": "Grid Borders strategy: Expose the skeleton. Use border-r and border-b to create technical grids for the dashboard and tool comparison pages. Avoid soft drop shadows. Use 1px solid borders for definition."
+  },
+  "component_instructions": {
+    "buttons": "Flat background, sharp corners, explicit hover state (e.g. hover:bg-blue-900 hover:text-white). No rounded pills.",
+    "cards": "Remove default Shadcn shadows. Use 1px border-border, flat background. On hover for interactive cards, translate-y-[-2px] with a sharp, hard shadow (e.g., shadow-[4px_4px_0_#002FA7]).",
+    "inputs_and_forms": "Strict geometric boxes. No border radius. Clear focus ring (focus:ring-2 focus:ring-primary focus:outline-none).",
+    "charts": "Use Shadcn charts (Recharts) for the ROI calculator and Executive Report. Strictly adhere to the color palette. No 3D effects on charts. Keep grid lines visible but subtle.",
+    "navigation": "Solid white background or crystal glass (backdrop-blur-xl bg-white/70) with a hard 1px bottom border."
+  },
+  "motion_and_interactions": {
+    "marketing_scroll": "MANDATORY: Use `lenis` for smooth momentum scrolling on landing and pricing pages.",
+    "hover_states": "Micro-interactions: buttons and cards lift slightly with harsh shadows appearing. Ensure contrast ratios remain above 4.5:1.",
+    "transitions": "Use specific properties: transition-colors duration-200, transition-transform duration-200."
+  },
+  "media": {
+    "image_overlay_rules": "Max overlay opacity: bg-black/40. If text needs contrast, use a gradient overlay instead of full blanket overlay.",
+    "image_urls": [
+      {
+        "category": "hero_background",
+        "url": "https://images.unsplash.com/photo-1554128012-e1bfc7170867?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1NzZ8MHwxfHNlYXJjaHwxfHxhYnN0cmFjdCUyMGFyY2hpdGVjdHVyYWwlMjBnbGFzcyUyMG9mZiUyMHdoaXRlfGVufDB8fHx8MTc3NzU5MTMyOHww&ixlib=rb-4.1.0&q=85",
+        "description": "Abstract architectural glass. Use for landing page hero background to convey structure and enterprise scale."
+      },
+      {
+        "category": "report_cover_or_wizard_bg",
+        "url": "https://images.unsplash.com/photo-1570401720350-cdd17d5b4730?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1NzZ8MHwxfHNlYXJjaHwzfHxhYnN0cmFjdCUyMGFyY2hpdGVjdHVyYWwlMjBnbGFzcyUyMG9mZiUyMHdoaXRlfGVufDB8fHx8MTc3NzU5MTMyOHww&ixlib=rb-4.1.0&q=85",
+        "description": "White wall with repeating geometric squares. Perfect for the multi-step analysis wizard background or executive report header."
+      },
+      {
+        "category": "testimonial_or_about",
+        "url": "https://images.unsplash.com/photo-1590650516494-0c8e4a4dd67e?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzZ8MHwxfHNlYXJjaHwzfHxwcm9mZXNzaW9uYWwlMjBjb3Jwb3JhdGUlMjB0ZWFtJTIwd29ya2luZ3xlbnwwfHx8fDE3Nzc1OTEzMTd8MA&ixlib=rb-4.1.0&q=85",
+        "description": "Two corporate professionals reviewing a computer screen. Use for social proof, case studies, or 'About' sections."
+      },
+      {
+        "category": "user_avatar",
+        "url": "https://images.unsplash.com/photo-1590649917466-06e6e1c3e92d?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzZ8MHwxfHNlYXJjaHwyfHxwcm9mZXNzaW9uYWwlMjBjb3Jwb3JhdGUlMjB0ZWFtJTIwd29ya2luZ3xlbnwwfHx8fDE3Nzc1OTEzMTd8MA&ixlib=rb-4.1.0&q=85",
+        "description": "Corporate user avatar."
+      },
+      {
+        "category": "partner_logo_1",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/4/4d/OpenAI_Logo.svg",
+        "description": "OpenAI Logo - use in Tool Recommendation cards or Landing page integrations band."
+      },
+      {
+        "category": "partner_logo_2",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/e/e8/Anthropic_logo.svg",
+        "description": "Anthropic Logo - use in Tool Recommendation cards or Landing page integrations band."
+      },
+      {
+        "category": "partner_logo_3",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/f/fd/Microsoft_logo_%282012%29.svg",
+        "description": "Microsoft Logo - use in Tool Recommendation cards or Landing page integrations band."
+      }
+    ]
+  },
+  "testing_requirements": "All interactive and key informational elements MUST include a data-testid attribute formatted as kebab-case and role-based (e.g., data-testid='roi-calculator-submit').",
+  "instructions_to_main_agent": [
+    "Strictly avoid Inter, Roboto, Lato, or generic sans-serif for headings. Stick to Cabinet Grotesk.",
+    "Do not use default Shadcn Card components everywhere. Use flat grid boundaries (border-r, border-b) for dense dashboards to mimic a technical control room.",
+    "Implement fluid momentum scrolling on the marketing pages using Lenis.",
+    "Use pure HTML + Tailwind for marketing layouts to ensure asymmetry and avoid standard Vercel-look templates.",
+    "For the ROI calculator and Executive reports, focus heavily on data density, ensuring maximum screen real-estate is used via the 'Control Room' grid (grid-cols-4) with no soft shadows."
+  ],
+  "libraries_to_install": [
+    "lenis",
+    "lucide-react",
+    "recharts",
+    "clsx",
+    "tailwind-merge",
+    "framer-motion"
+  ]
+}
