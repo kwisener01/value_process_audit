@@ -103,7 +103,7 @@ async def discover_latest_tools(workflow: str, problems: list[str]) -> dict:
         api_key=llm_key,
         session_id=session_id,
         system_message=SYNTHESIS_SYSTEM,
-    ).with_model("anthropic", "claude-sonnet-4-5-20250929")
+    ).with_model("anthropic", "claude-haiku-4-5-20251001")
 
     prompt = (
         f"Workflow: {workflow}\n\n"

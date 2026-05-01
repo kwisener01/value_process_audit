@@ -70,7 +70,7 @@ export default function Landing() {
               </a>
             </div>
             <div className="mt-10 flex flex-wrap items-center gap-6 text-sm text-muted-foreground">
-              {["Claude Sonnet 4.5 reasoning", "Live web tool discovery", "Executive-ready reports"].map((t) => (
+              {["Claude 4.5 reasoning", "Live web tool discovery", "Executive-ready reports"].map((t) => (
                 <div className="flex items-center gap-2" key={t}>
                   <CheckCircle2 className="w-4 h-4 text-klein" />
                   {t}
@@ -137,13 +137,13 @@ export default function Landing() {
                 icon: <Target className="w-5 h-5" />,
                 kicker: "DIAGNOSE",
                 title: "AI classifies root causes",
-                body: "Claude Sonnet 4.5 dissects each problem, maps to AI solution categories, and scores confidence, fit, and implementation speed.",
+                body: "Claude 4.5 dissects each problem, maps to AI solution categories, and scores confidence, fit, and implementation speed.",
               },
               {
                 icon: <Sparkles className="w-5 h-5" />,
                 kicker: "DISCOVER",
                 title: "Live tool research",
-                body: "Perplexity-powered web search surfaces recently launched AI tools — not just what was hot in 2024.",
+                body: "Tavily-powered web search surfaces recently launched AI tools — not just what was hot in 2024.",
               },
               {
                 icon: <LineChart className="w-5 h-5" />,
@@ -241,8 +241,8 @@ export default function Landing() {
         <div className="max-w-[1400px] mx-auto px-6 lg:px-10 flex flex-wrap items-center justify-between gap-4 text-xs text-muted-foreground font-mono">
           <div>© 2026 Value Stream AI Mapper</div>
           <div className="flex items-center gap-6">
-            <span>Built with Claude Sonnet 4.5</span>
-            <span>Live research via Perplexity</span>
+            <span>Built with Claude 4.5</span>
+            <span>Live research via Tavily</span>
           </div>
         </div>
       </footer>

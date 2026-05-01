@@ -251,6 +251,12 @@ async def analyze_project(project_id: str, user=Depends(get_current_user)):
         result = await analyze_workflow(doc)
     except Exception as e:
         logger.exception("analyze failed")
+        msg = str(e).lower()
+        if any(k in msg for k in ("budget", "exceeded", "quota", "insufficient", "unauthorized", "401", "429", "badgateway", "502", "503")):
+            raise HTTPException(
+                status_code=502,
+                detail="LLM provider rejected the request (budget/quota issue with EMERGENT_LLM_KEY). Please top up the Universal Key and retry.",
+            )
         raise HTTPException(status_code=500, detail=f"Analysis failed: {e}")
 
     now_iso = datetime.now(timezone.utc).isoformat()
@@ -293,10 +299,10 @@ async def discover_tools(project_id: str, user=Depends(get_current_user)):
         logger.exception("discover failed")
         msg = str(e)
         low = msg.lower()
-        if "401" in low or "quota" in low or "insufficient" in low or "unauthorized" in low or "429" in low:
+        if any(k in low for k in ("401", "quota", "insufficient", "unauthorized", "429", "budget", "exceeded", "badgateway", "502", "503")):
             raise HTTPException(
                 status_code=502,
-                detail="Web research provider rejected the request (Tavily key/quota issue). Please verify TAVILY_API_KEY and retry.",
+                detail="Web research provider rejected the request (Tavily/LLM key/quota issue). Please verify TAVILY_API_KEY / EMERGENT_LLM_KEY and retry.",
             )
         raise HTTPException(status_code=500, detail=f"Discovery failed: {e}")
 

@@ -8,7 +8,7 @@ const plans = [
     period: "forever",
     features: [
       "3 projects / month",
-      "Claude Sonnet 4.5 analysis",
+      "Claude 4.5 analysis",
       "Live tool discovery (5 runs)",
       "Three-scenario ROI",
       "Print-to-PDF report",

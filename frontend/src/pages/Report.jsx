@@ -260,7 +260,7 @@ export default function Report() {
 
         <footer className="border-t border-border pt-5 text-xs font-mono text-muted-foreground flex items-center justify-between">
           <span>Value Stream AI Mapper · {new Date().toLocaleDateString()}</span>
-          <span>Generated with Claude Sonnet 4.5 + live web research</span>
+          <span>Generated with Claude 4.5 + live web research</span>
         </footer>
       </article>
     </div>

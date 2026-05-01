@@ -83,7 +83,7 @@ async def analyze_workflow(project: dict) -> dict:
         api_key=api_key,
         session_id=session_id,
         system_message=SYSTEM_PROMPT,
-    ).with_model("anthropic", "claude-sonnet-4-5-20250929")
+    ).with_model("anthropic", "claude-haiku-4-5-20251001")
 
     baseline = project.get("baseline") or {}
     payload = {

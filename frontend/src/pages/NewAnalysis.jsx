@@ -259,7 +259,7 @@ export default function NewAnalysis() {
               Ready to analyze
             </h3>
             <p className="text-muted-foreground mb-8 max-w-xl mx-auto">
-              Claude Sonnet 4.5 will diagnose root causes, recommend AI tool stacks,
+              Claude 4.5 will diagnose root causes, recommend AI tool stacks,
               generate a 30-60-90 rollout, and compute three-scenario ROI.
               Live tool discovery runs in parallel.
             </p>
