@@ -77,12 +77,11 @@ async def discover_latest_tools(workflow: str, problems: list[str]) -> dict:
     if not llm_key:
         raise RuntimeError("EMERGENT_LLM_KEY missing")
 
-    # Compose a web query focused on recency
-    problems_str = "; ".join(problems[:5]) if problems else workflow
-    query = (
-        f"latest AI tools 2025 2026 for {problems_str}. "
-        f"Workflow context: {workflow[:300]}"
-    )
+    # Compose a web query focused on recency; Tavily enforces a 400-char max on `query`.
+    problems_str = "; ".join(problems[:3]) if problems else workflow
+    query = f"latest AI tools 2025 2026 for {problems_str}. {workflow}"
+    if len(query) > 380:
+        query = query[:380]
 
     tav = await _tavily_search(query, tavily_key)
     raw_results = tav.get("results", [])
