@@ -49,13 +49,15 @@ OUTPUT: Return ONLY valid JSON matching this exact schema (no prose, no markdown
 }
 
 Rules:
-- Provide AT LEAST one recommendation per user-entered problem.
+- Return EXACTLY 4 recommendations total — prioritize by impact, do NOT produce one per problem.
 - Include a mix of quick_win, mid_level, and advanced tiers when possible.
-- Each recommendation must list 2-4 specific named tools (e.g. "Zapier","Make","Retell AI","Vapi","n8n","Gumloop","Clay","Apollo","HubSpot","Salesforce Einstein","Intercom Fin","Zendesk AI","Glean","Notion AI","Fireflies","Gong","Hebbia","Rossum","Docsumo","Humata","GitHub Copilot","Cursor","Hex","ThoughtSpot","Mode","Tableau Pulse","ElevenLabs","Bland AI", etc).
+- Each recommendation must list 2-3 specific named tools (e.g. "Zapier","Make","Retell AI","Vapi","n8n","Gumloop","Clay","Apollo","HubSpot","Salesforce Einstein","Intercom Fin","Zendesk AI","Glean","Notion AI","Fireflies","Gong","Hebbia","Rossum","Docsumo","Humata","GitHub Copilot","Cursor","Hex","ThoughtSpot","Mode","Tableau Pulse","ElevenLabs","Bland AI", etc).
 - Use implementation_type from the listed set.
+- Keep every string field concise (≤ 200 chars). why_it_fits, pros, cons, risks, assumptions must be terse.
 - Mark pricing_certainty as "estimated" when you aren't fully sure; "unknown" if you have no signal.
 - Do NOT invent features a tool doesn't have.
-- Response must parse as strict JSON."""
+- Response must parse as strict JSON.
+- BE FAST: prefer shorter, clearer content over exhaustive detail."""
 
 
 def _extract_json(text: str) -> dict:

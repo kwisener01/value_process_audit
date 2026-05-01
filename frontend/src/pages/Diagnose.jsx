@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import TopNav from "@/components/TopNav";
-import { api, fmtUSD, fmtNum } from "@/lib/api";
+import { api, publicApi, fmtUSD, fmtNum } from "@/lib/api";
 import RecommendationCard from "@/components/RecommendationCard";
 import { toast } from "sonner";
 import {
@@ -95,12 +95,19 @@ export default function Diagnose() {
         name: form.name || "Quick diagnostic",
         problems: form.problems.map((p) => p.trim()).filter(Boolean),
       };
-      const { data } = await api.post("/public/diagnose", cleaned);
+      const { data } = await publicApi.post("/public/diagnose", cleaned);
       setResult(data);
       setStep(3);
     } catch (e) {
-      console.error(e);
-      toast.error(e?.response?.data?.detail || "Analysis failed");
+      console.error("diagnose failed", e);
+      const status = e?.response?.status;
+      const detail = e?.response?.data?.detail;
+      let msg;
+      if (detail) msg = detail;
+      else if (status === 502 || status === 504) msg = "Our AI model timed out. Please try again — shorter inputs help.";
+      else if (e?.code === "ECONNABORTED") msg = "Request took too long. Please retry.";
+      else msg = "Analysis failed. Please retry in a moment.";
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
