@@ -353,6 +353,7 @@ async def project_report(project_id: str, user=Depends(get_current_user)):
 @api_router.post("/public/diagnose")
 async def public_diagnose(payload: ProjectIn):
     """Run analysis + ROI WITHOUT auth or DB save. For anonymous landing-page diagnose flow."""
+    analysis: dict = {}
     doc = {
         "project_id": "anon",
         "name": payload.name or "Diagnostic",

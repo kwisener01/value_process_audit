@@ -16,7 +16,8 @@ export function AuthProvider({ children }) {
     try {
       const { data } = await api.get("/auth/me");
       setUser(data);
-    } catch {
+    } catch (err) {
+      console.warn("auth/me failed (likely unauthenticated)", err?.response?.status);
       setUser(null);
     } finally {
       setLoading(false);
@@ -35,8 +36,8 @@ export function AuthProvider({ children }) {
   const logout = async () => {
     try {
       await api.post("/auth/logout");
-    } catch {
-      // ignore
+    } catch (err) {
+      console.warn("logout request failed", err);
     }
     setUser(null);
     window.location.href = "/";

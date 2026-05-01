@@ -23,8 +23,8 @@ export default function Landing() {
           requestAnimationFrame(raf);
         };
         requestAnimationFrame(raf);
-      } catch {
-        /* no-op */
+      } catch (err) {
+        console.warn("lenis init skipped", err);
       }
     })();
     return () => lenis?.destroy?.();

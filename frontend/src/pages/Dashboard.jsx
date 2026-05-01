@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import TopNav from "@/components/TopNav";
 import { api } from "@/lib/api";
@@ -10,20 +10,21 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
-  const load = async () => {
+  const load = useCallback(async () => {
     try {
       const { data } = await api.get("/projects");
       setProjects(data);
-    } catch {
+    } catch (err) {
+      console.error("projects load failed", err);
       toast.error("Failed to load projects");
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     load();
-  }, []);
+  }, [load]);
 
   const handleDelete = async (id) => {
     if (!window.confirm("Delete this project?")) return;

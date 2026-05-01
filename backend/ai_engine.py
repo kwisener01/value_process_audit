@@ -73,7 +73,8 @@ def _extract_json(text: str) -> dict:
 
 
 async def analyze_workflow(project: dict) -> dict:
-    """Run Claude Sonnet 4.5 on the project and return structured analysis."""
+    """Run Claude on the project and return structured analysis."""
+    data: dict = {"recommendations": []}
     api_key = os.environ.get("EMERGENT_LLM_KEY")
     if not api_key:
         raise RuntimeError("EMERGENT_LLM_KEY missing")

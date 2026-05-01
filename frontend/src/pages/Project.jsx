@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import TopNav from "@/components/TopNav";
 import { api, fmtUSD } from "@/lib/api";
@@ -31,21 +31,22 @@ export default function Project() {
   const [refreshing, setRefreshing] = useState(false);
   const [fetchingTools, setFetchingTools] = useState(false);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     try {
       const { data } = await api.get(`/projects/${id}`);
       setProject(data);
-    } catch {
+    } catch (err) {
+      console.error("project load failed", err);
       toast.error("Project not found");
       navigate("/dashboard");
     } finally {
       setLoading(false);
     }
-  };
+  }, [id, navigate]);
 
   useEffect(() => {
     load();
-  }, [id]);
+  }, [load]);
 
   const reanalyze = async () => {
     setRefreshing(true);
@@ -189,7 +190,7 @@ export default function Project() {
                 <div className="overline mb-3">Root causes identified</div>
                 <ul className="grid md:grid-cols-2 gap-2">
                   {project.root_causes.map((r, i) => (
-                    <li key={i} className="border-l-2 border-klein pl-4 py-2 text-sm">
+                    <li key={`rc-${i}-${r.slice(0, 20)}`} className="border-l-2 border-klein pl-4 py-2 text-sm">
                       {r}
                     </li>
                   ))}
@@ -267,7 +268,7 @@ export default function Project() {
                       href={t.url}
                       target="_blank"
                       rel="noreferrer"
-                      key={i}
+                      key={t.url || `tool-${i}-${t.name}`}
                       className="border border-border bg-white p-5 hover-hard block"
                       data-testid={`latest-tool-${i}`}
                     >
@@ -309,7 +310,7 @@ export default function Project() {
                     <div className="flex flex-wrap gap-3 text-xs">
                       {project.latest_tools.citations.map((c, i) => (
                         <a
-                          key={i}
+                          key={c || `cite-${i}`}
                           href={c}
                           target="_blank"
                           rel="noreferrer"
@@ -356,7 +357,7 @@ export default function Project() {
                     </div>
                     <ul className="space-y-3">
                       {(items || []).map((x, i) => (
-                        <li key={i} className="flex gap-3 text-sm">
+                        <li key={`${title}-${i}-${x.slice(0, 16)}`} className="flex gap-3 text-sm">
                           <span className="font-mono text-muted-foreground shrink-0 w-6">
                             {String(i + 1).padStart(2, "0")}
                           </span>
@@ -375,7 +376,7 @@ export default function Project() {
                   <div className="overline text-scarlet mb-3">Risks</div>
                   <ul className="space-y-2 text-sm">
                     {project.risks.map((r, i) => (
-                      <li key={i} className="leading-relaxed">— {r}</li>
+                      <li key={`risk-${i}-${r.slice(0, 20)}`} className="leading-relaxed">— {r}</li>
                     ))}
                   </ul>
                 </div>
@@ -383,7 +384,7 @@ export default function Project() {
                   <div className="overline mb-3">Assumptions</div>
                   <ul className="space-y-2 text-sm">
                     {(project.assumptions || []).map((r, i) => (
-                      <li key={i} className="leading-relaxed">— {r}</li>
+                      <li key={`assum-${i}-${r.slice(0, 20)}`} className="leading-relaxed">— {r}</li>
                     ))}
                   </ul>
                 </div>

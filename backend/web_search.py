@@ -69,6 +69,7 @@ async def _tavily_search(query: str, api_key: str) -> dict:
 
 async def discover_latest_tools(workflow: str, problems: list[str]) -> dict:
     """Tavily search → Claude synthesis → structured tools JSON."""
+    data: dict = {"tools": []}
     tavily_key = os.environ.get("TAVILY_API_KEY")
     llm_key = os.environ.get("EMERGENT_LLM_KEY")
     if not tavily_key:

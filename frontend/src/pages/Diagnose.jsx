@@ -195,7 +195,8 @@ export default function Diagnose() {
               List the specific bottlenecks or pain points. Be concrete.
             </p>
             {form.problems.map((p, i) => (
-              <div key={i} className="flex items-start gap-3">
+              // eslint-disable-next-line react/no-array-index-key -- input slots are positional
+              <div key={`diagnose-problem-slot-${i}`} className="flex items-start gap-3">
                 <div className="font-mono text-xs text-muted-foreground pt-4 w-8">
                   {String(i + 1).padStart(2, "0")}
                 </div>
@@ -332,7 +333,7 @@ export default function Diagnose() {
                 <div className="overline mb-4">Root causes identified</div>
                 <ul className="space-y-2 text-sm">
                   {(result.analysis.root_causes || []).map((r, i) => (
-                    <li key={i} className="border-l-2 border-klein pl-3 py-1">
+                    <li key={`drc-${i}-${r.slice(0, 20)}`} className="border-l-2 border-klein pl-3 py-1">
                       {r}
                     </li>
                   ))}
@@ -347,7 +348,7 @@ export default function Diagnose() {
                 Recommended AI stack ({(result.analysis.recommendations || []).length})
               </h2>
               <div className="grid md:grid-cols-2 gap-6">
-                {(result.analysis.recommendations || []).map((r) => (
+              {(result.analysis.recommendations || []).map((r) => (
                   <RecommendationCard rec={r} key={r.id} />
                 ))}
               </div>
@@ -371,7 +372,7 @@ export default function Diagnose() {
                       </div>
                       <ul className="space-y-2 text-sm">
                         {(items || []).map((x, i) => (
-                          <li key={i} className="flex gap-2">
+                          <li key={`${title}-${i}-${x.slice(0, 16)}`} className="flex gap-2">
                             <span className="font-mono text-muted-foreground shrink-0 w-5">
                               {String(i + 1).padStart(2, "0")}
                             </span>

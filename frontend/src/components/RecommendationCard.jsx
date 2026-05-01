@@ -48,7 +48,7 @@ export default function RecommendationCard({ rec }) {
           <div className="flex flex-wrap gap-2">
             {rec.tools.map((t, i) => (
               <div
-                key={i}
+                key={`${rec.id}-tool-${i}-${t.name}`}
                 className="inline-flex items-center gap-2 border border-border px-2.5 py-1 text-xs"
                 data-testid={`rec-tool-${rec.id}-${i}`}
               >
@@ -75,7 +75,7 @@ export default function RecommendationCard({ rec }) {
             </div>
             <ul className="text-xs space-y-1 text-muted-foreground">
               {rec.pros.slice(0, 3).map((p, i) => (
-                <li key={i}>— {p}</li>
+                <li key={`${rec.id}-pro-${i}`}>— {p}</li>
               ))}
             </ul>
           </div>
@@ -87,7 +87,7 @@ export default function RecommendationCard({ rec }) {
             </div>
             <ul className="text-xs space-y-1 text-muted-foreground">
               {rec.cons.slice(0, 2).map((c, i) => (
-                <li key={i}>— {c}</li>
+                <li key={`${rec.id}-con-${i}`}>— {c}</li>
               ))}
             </ul>
           </div>

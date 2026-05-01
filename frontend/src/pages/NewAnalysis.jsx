@@ -173,7 +173,8 @@ export default function NewAnalysis() {
               List the specific bottlenecks, inefficiencies, or pain points. Be concrete.
             </p>
             {form.problems.map((p, i) => (
-              <div key={i} className="flex items-start gap-3">
+              // eslint-disable-next-line react/no-array-index-key -- input slots are positional
+              <div key={`problem-slot-${i}`} className="flex items-start gap-3">
                 <div className="font-mono text-xs text-muted-foreground pt-4 w-8">
                   {String(i + 1).padStart(2, "0")}
                 </div>

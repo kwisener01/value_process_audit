@@ -22,14 +22,19 @@ export default function Report() {
   const [project, setProject] = useState(null);
 
   useEffect(() => {
+    let cancelled = false;
     (async () => {
       try {
         const { data } = await api.get(`/projects/${id}/report`);
-        setProject(data);
-      } catch {
+        if (!cancelled) setProject(data);
+      } catch (err) {
+        console.error("report load failed", err);
         toast.error("Report load failed");
       }
     })();
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
   if (!project)
@@ -102,7 +107,7 @@ export default function Report() {
             <div className="overline mb-3">Problems identified</div>
             <ul className="space-y-2 text-sm">
               {(project.problems || []).map((p, i) => (
-                <li key={i} className="border-l-2 border-scarlet pl-3">{p}</li>
+                <li key={`prob-${i}-${p.slice(0, 20)}`} className="border-l-2 border-scarlet pl-3">{p}</li>
               ))}
             </ul>
           </div>
@@ -110,7 +115,7 @@ export default function Report() {
             <div className="overline mb-3">Root causes</div>
             <ul className="space-y-2 text-sm">
               {(project.root_causes || []).map((p, i) => (
-                <li key={i} className="border-l-2 border-klein pl-3">{p}</li>
+                <li key={`rc-${i}-${p.slice(0, 20)}`} className="border-l-2 border-klein pl-3">{p}</li>
               ))}
             </ul>
           </div>
@@ -219,7 +224,7 @@ export default function Report() {
                   <div className="font-display font-bold text-lg tracking-tight mb-3">{t}</div>
                   <ul className="text-sm space-y-2">
                     {(arr || []).map((x, i) => (
-                      <li key={i}>— {x}</li>
+                      <li key={`${t}-${i}-${x.slice(0, 16)}`}>— {x}</li>
                     ))}
                   </ul>
                 </div>
@@ -234,7 +239,7 @@ export default function Report() {
             <div className="overline text-scarlet mb-3">Risks</div>
             <ul className="space-y-2 text-sm">
               {(project.risks || []).map((r, i) => (
-                <li key={i}>— {r}</li>
+                <li key={`risk-${i}-${r.slice(0, 20)}`}>— {r}</li>
               ))}
             </ul>
           </div>
@@ -242,7 +247,7 @@ export default function Report() {
             <div className="overline mb-3">Assumptions</div>
             <ul className="space-y-2 text-sm">
               {(project.assumptions || []).map((r, i) => (
-                <li key={i}>— {r}</li>
+                <li key={`assum-${i}-${r.slice(0, 20)}`}>— {r}</li>
               ))}
             </ul>
           </div>
