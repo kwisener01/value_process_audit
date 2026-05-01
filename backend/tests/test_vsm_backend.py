@@ -167,7 +167,7 @@ def test_analyze_project():
     r = requests.post(
         f"{BASE_URL}/api/projects/{pid}/analyze",
         headers=HEADERS_A,
-        timeout=120,
+        timeout=300,
     )
     assert r.status_code == 200, r.text
     doc = r.json()
@@ -201,7 +201,7 @@ def test_analyze_cross_user_404():
     r = requests.post(
         f"{BASE_URL}/api/projects/{pid}/analyze",
         headers=HEADERS_B,
-        timeout=30,
+        timeout=60,
     )
     assert r.status_code == 404
 

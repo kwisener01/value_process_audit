@@ -293,10 +293,10 @@ async def discover_tools(project_id: str, user=Depends(get_current_user)):
         logger.exception("discover failed")
         msg = str(e)
         low = msg.lower()
-        if "401" in low or "quota" in low or "insufficient" in low or "unauthorized" in low:
+        if "401" in low or "quota" in low or "insufficient" in low or "unauthorized" in low or "429" in low:
             raise HTTPException(
                 status_code=502,
-                detail="Web research provider rejected the request (Perplexity quota/key issue). Please update PERPLEXITY_API_KEY and retry.",
+                detail="Web research provider rejected the request (Tavily key/quota issue). Please verify TAVILY_API_KEY and retry.",
             )
         raise HTTPException(status_code=500, detail=f"Discovery failed: {e}")
 

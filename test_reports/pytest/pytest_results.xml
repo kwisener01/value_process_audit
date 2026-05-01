@@ -1,9 +1,9 @@
-<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="4" skipped="0" tests="17" time="124.238" timestamp="2026-04-30T23:35:21.322475+00:00" hostname="agent-env-a320b984-4edf-407f-817d-b6c4ff6cd4db"><testcase classname="backend.tests.test_vsm_backend" name="test_root_health" time="0.196" /><testcase classname="backend.tests.test_vsm_backend" name="test_auth_me_unauthenticated" time="0.146" /><testcase classname="backend.tests.test_vsm_backend" name="test_auth_me_with_bearer_token" time="0.148" /><testcase classname="backend.tests.test_vsm_backend" name="test_auth_me_invalid_token" time="0.115" /><testcase classname="backend.tests.test_vsm_backend" name="test_create_project" time="0.175" /><testcase classname="backend.tests.test_vsm_backend" name="test_list_projects_user_a" time="0.132" /><testcase classname="backend.tests.test_vsm_backend" name="test_list_projects_user_b_isolated" time="0.101" /><testcase classname="backend.tests.test_vsm_backend" name="test_get_project_detail" time="0.161" /><testcase classname="backend.tests.test_vsm_backend" name="test_get_project_cross_user_404" time="0.151" /><testcase classname="backend.tests.test_vsm_backend" name="test_compute_roi" time="0.122" /><testcase classname="backend.tests.test_vsm_backend" name="test_roi_cross_user_404" time="0.110" /><testcase classname="backend.tests.test_vsm_backend" name="test_analyze_project" time="60.127"><failure message="AssertionError: The preview environment is not responding. It may be starting up.&#10;  &#10;assert 502 == 200&#10; +  where 502 = &lt;Response [502]&gt;.status_code">backend/tests/test_vsm_backend.py:172: in test_analyze_project
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="4" skipped="0" tests="17" time="184.517" timestamp="2026-05-01T00:37:54.426082+00:00" hostname="agent-env-a320b984-4edf-407f-817d-b6c4ff6cd4db"><testcase classname="backend.tests.test_vsm_backend" name="test_root_health" time="0.177" /><testcase classname="backend.tests.test_vsm_backend" name="test_auth_me_unauthenticated" time="0.150" /><testcase classname="backend.tests.test_vsm_backend" name="test_auth_me_with_bearer_token" time="0.173" /><testcase classname="backend.tests.test_vsm_backend" name="test_auth_me_invalid_token" time="0.138" /><testcase classname="backend.tests.test_vsm_backend" name="test_create_project" time="0.117" /><testcase classname="backend.tests.test_vsm_backend" name="test_list_projects_user_a" time="0.177" /><testcase classname="backend.tests.test_vsm_backend" name="test_list_projects_user_b_isolated" time="0.174" /><testcase classname="backend.tests.test_vsm_backend" name="test_get_project_detail" time="0.155" /><testcase classname="backend.tests.test_vsm_backend" name="test_get_project_cross_user_404" time="0.118" /><testcase classname="backend.tests.test_vsm_backend" name="test_compute_roi" time="0.184" /><testcase classname="backend.tests.test_vsm_backend" name="test_roi_cross_user_404" time="0.198" /><testcase classname="backend.tests.test_vsm_backend" name="test_analyze_project" time="60.115"><failure message="AssertionError: The preview environment is not responding. It may be starting up.&#10;  &#10;assert 502 == 200&#10; +  where 502 = &lt;Response [502]&gt;.status_code">backend/tests/test_vsm_backend.py:172: in test_analyze_project
     assert r.status_code == 200, r.text
 E   AssertionError: The preview environment is not responding. It may be starting up.
 E     
 E   assert 502 == 200
-E    +  where 502 = &lt;Response [502]&gt;.status_code</failure></testcase><testcase classname="backend.tests.test_vsm_backend" name="test_analyze_cross_user_404" time="30.137"><failure message="requests.exceptions.ReadTimeout: HTTPSConnectionPool(host='ai-tool-matcher-1.preview.emergentagent.com', port=443): Read timed out. (read timeout=30)">/root/.venv/lib/python3.11/site-packages/urllib3/connectionpool.py:534: in _make_request
+E    +  where 502 = &lt;Response [502]&gt;.status_code</failure></testcase><testcase classname="backend.tests.test_vsm_backend" name="test_analyze_cross_user_404" time="30.136"><failure message="requests.exceptions.ReadTimeout: HTTPSConnectionPool(host='ai-tool-matcher-1.preview.emergentagent.com', port=443): Read timed out. (read timeout=30)">/root/.venv/lib/python3.11/site-packages/urllib3/connectionpool.py:534: in _make_request
     response = conn.getresponse()
                ^^^^^^^^^^^^^^^^^^
 /root/.venv/lib/python3.11/site-packages/urllib3/connection.py:571: in getresponse
@@ -63,12 +63,70 @@ backend/tests/test_vsm_backend.py:201: in test_analyze_cross_user_404
         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 /root/.venv/lib/python3.11/site-packages/requests/adapters.py:691: in send
     raise ReadTimeout(e, request=request)
-E   requests.exceptions.ReadTimeout: HTTPSConnectionPool(host='ai-tool-matcher-1.preview.emergentagent.com', port=443): Read timed out. (read timeout=30)</failure></testcase><testcase classname="backend.tests.test_vsm_backend" name="test_discover_tools" time="31.567"><failure message="AssertionError: {&quot;detail&quot;:&quot;Discovery failed: Client error '401 Unauthorized' for url 'https://api.perplexity.ai/chat/completions'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/401&quot;}&#10;assert 500 == 200&#10; +  where 500 = &lt;Response [500]&gt;.status_code">backend/tests/test_vsm_backend.py:217: in test_discover_tools
+E   requests.exceptions.ReadTimeout: HTTPSConnectionPool(host='ai-tool-matcher-1.preview.emergentagent.com', port=443): Read timed out. (read timeout=30)</failure></testcase><testcase classname="backend.tests.test_vsm_backend" name="test_discover_tools" time="60.166"><failure message="AssertionError: The preview environment is not responding. It may be starting up.&#10;  &#10;assert 502 == 200&#10; +  where 502 = &lt;Response [502]&gt;.status_code">backend/tests/test_vsm_backend.py:217: in test_discover_tools
     assert r.status_code == 200, r.text
-E   AssertionError: {"detail":"Discovery failed: Client error '401 Unauthorized' for url 'https://api.perplexity.ai/chat/completions'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/401"}
-E   assert 500 == 200
-E    +  where 500 = &lt;Response [500]&gt;.status_code</failure></testcase><testcase classname="backend.tests.test_vsm_backend" name="test_project_report" time="0.259"><failure message="AssertionError: assert None&#10; +  where None = &lt;built-in method get of dict object at 0xf8095823b900&gt;('recommendations')&#10; +    where &lt;built-in method get of dict object at 0xf8095823b900&gt; = {'assumptions': None, 'baseline': {'current_software_stack': 'Zendesk, Shopify, NetSuite', 'employees_involved': 5.0, 'error_rate_percent': 6.0, 'hourly_cost_usd': 45.0, ...}, 'created_at': '2026-04-30T23:35:22.172396+00:00', 'final_recommendation': None, ...}.get">backend/tests/test_vsm_backend.py:236: in test_project_report
-    assert doc.get("recommendations")
-E   AssertionError: assert None
-E    +  where None = &lt;built-in method get of dict object at 0xf8095823b900&gt;('recommendations')
-E    +    where &lt;built-in method get of dict object at 0xf8095823b900&gt; = {'assumptions': None, 'baseline': {'current_software_stack': 'Zendesk, Shopify, NetSuite', 'employees_involved': 5.0, 'error_rate_percent': 6.0, 'hourly_cost_usd': 45.0, ...}, 'created_at': '2026-04-30T23:35:22.172396+00:00', 'final_recommendation': None, ...}.get</failure></testcase><testcase classname="backend.tests.test_vsm_backend" name="test_delete_cross_user_404" time="0.120" /><testcase classname="backend.tests.test_vsm_backend" name="test_delete_project" time="0.231" /></testsuite></testsuites>
+E   AssertionError: The preview environment is not responding. It may be starting up.
+E     
+E   assert 502 == 200
+E    +  where 502 = &lt;Response [502]&gt;.status_code</failure></testcase><testcase classname="backend.tests.test_vsm_backend" name="test_project_report" time="20.100"><failure message="requests.exceptions.ReadTimeout: HTTPSConnectionPool(host='ai-tool-matcher-1.preview.emergentagent.com', port=443): Read timed out. (read timeout=20)">/root/.venv/lib/python3.11/site-packages/urllib3/connectionpool.py:534: in _make_request
+    response = conn.getresponse()
+               ^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/urllib3/connection.py:571: in getresponse
+    httplib_response = super().getresponse()
+                       ^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.11/http/client.py:1415: in getresponse
+    response.begin()
+/usr/local/lib/python3.11/http/client.py:330: in begin
+    version, status, reason = self._read_status()
+                              ^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.11/http/client.py:291: in _read_status
+    line = str(self.fp.readline(_MAXLINE + 1), "iso-8859-1")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.11/socket.py:718: in readinto
+    return self._sock.recv_into(b)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.11/ssl.py:1314: in recv_into
+    return self.read(nbytes, buffer)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.11/ssl.py:1166: in read
+    return self._sslobj.read(len, buffer)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TimeoutError: The read operation timed out
+
+The above exception was the direct cause of the following exception:
+/root/.venv/lib/python3.11/site-packages/requests/adapters.py:645: in send
+    resp = conn.urlopen(
+/root/.venv/lib/python3.11/site-packages/urllib3/connectionpool.py:841: in urlopen
+    retries = retries.increment(
+/root/.venv/lib/python3.11/site-packages/urllib3/util/retry.py:490: in increment
+    raise reraise(type(error), error, _stacktrace)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/urllib3/util/util.py:39: in reraise
+    raise value
+/root/.venv/lib/python3.11/site-packages/urllib3/connectionpool.py:787: in urlopen
+    response = self._make_request(
+/root/.venv/lib/python3.11/site-packages/urllib3/connectionpool.py:536: in _make_request
+    self._raise_timeout(err=e, url=url, timeout_value=read_timeout)
+/root/.venv/lib/python3.11/site-packages/urllib3/connectionpool.py:367: in _raise_timeout
+    raise ReadTimeoutError(
+E   urllib3.exceptions.ReadTimeoutError: HTTPSConnectionPool(host='ai-tool-matcher-1.preview.emergentagent.com', port=443): Read timed out. (read timeout=20)
+
+During handling of the above exception, another exception occurred:
+backend/tests/test_vsm_backend.py:232: in test_project_report
+    r = requests.get(f"{BASE_URL}/api/projects/{pid}/report", headers=HEADERS_A, timeout=20)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/api.py:73: in get
+    return request("get", url, params=params, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/api.py:59: in request
+    return session.request(method=method, url=url, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:592: in request
+    resp = self.send(prep, **send_kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:706: in send
+    r = adapter.send(request, **kwargs)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/adapters.py:691: in send
+    raise ReadTimeout(e, request=request)
+E   requests.exceptions.ReadTimeout: HTTPSConnectionPool(host='ai-tool-matcher-1.preview.emergentagent.com', port=443): Read timed out. (read timeout=20)</failure></testcase><testcase classname="backend.tests.test_vsm_backend" name="test_delete_cross_user_404" time="11.447" /><testcase classname="backend.tests.test_vsm_backend" name="test_delete_project" time="0.343" /></testsuite></testsuites>

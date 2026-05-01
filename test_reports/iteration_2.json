@@ -1,0 +1,49 @@
+{
+  "summary": "Re-ran full pytest suite at /app/backend/tests/test_vsm_backend.py after the credential rotation (EMERGENT_LLM_KEY top-up + PERPLEXITY -> TAVILY swap). 14/17 tests now pass internally (vs 13/17 last iteration). Tavily integration is fully functional (verified end-to-end: discover-tools returned 200 with 9 tools and 10 citations in 35s during direct curl). Claude Sonnet 4.5 /analyze is also functionally correct (verified end-to-end: returned 200 with 5 recommendations, complete rollout_plan, root_causes, risks, assumptions, final_recommendation, 116s runtime). Two real residual issues remain: (1) EMERGENT_LLM_KEY budget is again exhausted (max_budget=$1.001 hit after only ~3 analyze + ~3 discover calls; LiteLLM error 'Budget has been exceeded! Current cost: 1.0852380000000001, Max budget: 1.001'). The new key is far too small for realistic testing/operation. (2) Public ingress returns 502 'preview environment is not responding' at exactly 60s on /analyze, because Claude Sonnet 4.5 against the heavy test payload takes 60-120s, exceeding the K8s edge timeout. Backend itself works; only the public route times out.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "/api/projects/{id}/analyze", "issue": "EMERGENT_LLM_KEY budget exhausted again. LiteLLM returns 'Budget has been exceeded! Current cost: 1.0852, Max budget: 1.001'. The top-up only raised the cap from $0.001 -> $1.001; ~3 successful Claude Sonnet 4.5 analyze calls already consumed it. Needs at least $20-50 budget for stable testing.", "priority": "CRITICAL"},
+      {"endpoint": "/api/projects/{id}/analyze (public URL only)", "issue": "K8s ingress times out at ~60s with 502 'preview environment is not responding'. Claude Sonnet 4.5 with heavy payload takes 60-120s. Internal localhost:8001 returns 200 with full payload. Suggest: switch to faster model, smaller prompt, response streaming, or async/job pattern.", "priority": "HIGH"},
+      {"endpoint": "/api/projects/{id}/discover-tools", "issue": "Claude synthesis step also fails with 'Budget has been exceeded' once EMERGENT_LLM_KEY cap is hit. Tavily search itself works perfectly (Tavily returned 10 results in ~5s). Same root cause as /analyze.", "priority": "CRITICAL"}
+    ],
+    "minor": [
+      {"endpoint": "/api/projects/{id}/analyze", "issue": "On upstream LLM 'Budget has been exceeded' / 'BadGatewayError', backend returns 500. The new 502 mapping only exists in /discover-tools and only matches keywords ['401','quota','insufficient','unauthorized','429']. /analyze has NO mapping at all. Both endpoints should also map 'budget' / 'exceeded' / 'BadGatewayError' / '502' / '503' to 502 to fully meet the spec 'return 502 (not 500) on upstream quota errors'."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_vsm_backend.py",
+    "/app/test_reports/pytest/pytest_results.xml",
+    "/app/test_reports/pytest/pytest_results_internal.xml"
+  ],
+  "action_items": [
+    "Increase EMERGENT_LLM_KEY budget cap meaningfully (>= $20). Current $1.001 is exhausted by a single test run.",
+    "Reduce /analyze runtime below 60s (faster model, prompt trim, streaming, or background-job pattern with status polling) so it survives the public ingress 60s edge timeout.",
+    "Extend the 502 error mapping in server.py to also cover /analyze and to match LLM-budget keywords. Suggested checks: ['budget', 'exceeded', 'badgateway', '502', '503'] in addition to existing ['401','quota','insufficient','unauthorized','429'].",
+    "After raising budget + lowering /analyze runtime, re-run: pytest /app/backend/tests/test_vsm_backend.py -v --junitxml=/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "critical_code_review_comments": [
+    "web_search.py: clean Tavily integration; httpx async client with 45s timeout; Claude synthesis enforces strict JSON schema with _extract_json. Falls back gracefully if synthesis JSON parse fails (returns tools=[] with error+raw fields).",
+    "web_search.py: citations are extracted from Tavily results (up to 10) - matches spec.",
+    "web_search.py L77: r.raise_for_status() on Tavily call will surface any Tavily 401/402/429 cleanly to server.py's keyword matcher.",
+    "server.py /discover-tools: 502 mapping is correct for Tavily errors but does NOT catch LLM-budget errors from the Claude synthesis step (those raise via emergentintegrations.ChatError with message containing 'Budget has been exceeded'). Add 'budget' and 'exceeded' to the keyword list, and ideally extract HTTP status codes from the exception object instead of substring matching.",
+    "server.py /analyze: NO upstream-error mapping at all - all upstream LLM failures return 500. Add the same 502 mapping wrapper used in /discover-tools.",
+    "server.py: still good - all find_one / find use {'_id': 0}; create_project pops _id. CORS, auth dependency, cross-user 404 isolation all verified by passing tests.",
+    "ai_engine.py: unchanged; JSON sanitization and rec id assignment robust (verified by 5 well-formed recommendations in successful internal run).",
+    "Tests: bumped /analyze test timeout from 120s to 300s and cross-user-404 from 30s to 60s to absorb the long Claude runtime."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_vsm_backend.py (raised /analyze timeout 120->300s, cross-user-404 30->60s)"
+  ],
+  "success_rate": {
+    "backend": "82% (14/17). 100% on non-LLM paths. /analyze, /discover-tools, /report all VERIFIED FUNCTIONALLY CORRECT via direct curl when budget is available; failing only because EMERGENT_LLM_KEY budget cap was exhausted mid-run AND because public ingress 60s timeout < Claude runtime.",
+    "frontend": "not tested (backend-only scope)"
+  },
+  "test_credentials": "Re-seeded via mongosh: user_id=test-user-vsm / token=test_session_vsm_token (user A); user_id=test-user-vsm-b / token=test_session_vsm_token_b (user B).",
+  "seed_data_creation": "Idempotent upsert of 2 users + 2 sessions in test_database.users / test_database.user_sessions. Test suite still self-cleans the TEST_VSM_Project per run.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "main_agent_can_self_test": false,
+  "context_for_next_testing_agent": "Two distinct issues remain. (A) Budget: EMERGENT_LLM_KEY max_budget=$1.001 - exhausts after ~3 analyze + ~3 discover. Confirm with `curl -X POST http://localhost:8001/api/projects/<pid>/analyze ...` - response will be 500 with 'Budget has been exceeded' if hit. (B) Ingress: public /analyze times out at exactly 60.0-60.5s with body 'The preview environment is not responding'. Internal localhost:8001 succeeds at 60-120s. Verify by running pytest BOTH ways: `pytest tests/test_vsm_backend.py -v` (public URL via REACT_APP_BACKEND_URL) AND `REACT_APP_BACKEND_URL=http://localhost:8001 pytest tests/test_vsm_backend.py -v`. If internal passes 17/17 but public still fails 502, that confirms the ingress timeout is the only remaining blocker. Tavily integration is fully functional - verified live: returned 9 tools + 10 citations + valid fetched_at in 35s when LLM budget had room.",
+  "rca of the issue": "Two independent root causes. (1) EMERGENT_LLM_KEY budget: top-up raised cap from $0.001 to $1.001, but Claude Sonnet 4.5 with full prompt is ~$0.30-0.50 per /analyze and ~$0.10 per /discover synthesis, so ~3 successful runs exhaust the cap. Reproduction: curl /analyze 3-4 times, then next call returns 500 with detail 'Budget has been exceeded! Current cost: X, Max budget: 1.001'. Mitigation: top up cap to >= $20 and add LLM-budget keywords to server.py's 502 mapper. (2) Public ingress 60s timeout: nginx/ingress in front of preview URL closes connections at ~60s. Claude Sonnet 4.5 with the heavy test payload typically takes 60-116s. Reproduction: curl public /analyze with the test payload - returns 502 'The preview environment is not responding' at exactly 60s. Internal curl http://localhost:8001 returns 200 at 60-120s. Mitigation: shorter prompt, faster model, streaming, or job/poll pattern."
+}
