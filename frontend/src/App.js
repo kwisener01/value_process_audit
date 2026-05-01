@@ -11,6 +11,7 @@ import Project from "@/pages/Project";
 import Report from "@/pages/Report";
 import Pricing from "@/pages/Pricing";
 import Settings from "@/pages/Settings";
+import Diagnose from "@/pages/Diagnose";
 
 function AppRouter() {
   const location = useLocation();
@@ -21,6 +22,7 @@ function AppRouter() {
   return (
     <Routes>
       <Route path="/" element={<Landing />} />
+      <Route path="/diagnose" element={<Diagnose />} />
       <Route path="/pricing" element={<Pricing />} />
       <Route
         path="/dashboard"

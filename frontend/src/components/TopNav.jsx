@@ -12,6 +12,10 @@ export default function TopNav({ variant = "app" }) {
     window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
   };
 
+  const handleStartFree = () => {
+    navigate("/diagnose");
+  };
+
   return (
     <header
       className="sticky top-0 z-40 bg-white/70 backdrop-blur-xl border-b border-border"
@@ -74,7 +78,7 @@ export default function TopNav({ variant = "app" }) {
                 Log in
               </button>
               <button
-                onClick={handleLogin}
+                onClick={handleStartFree}
                 className="inline-flex items-center gap-2 bg-ink text-white px-4 h-10 text-sm font-medium hover:bg-klein transition-colors"
                 data-testid="nav-cta-btn"
               >

@@ -1,14 +1,15 @@
 import { useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import TopNav from "@/components/TopNav";
 import { ArrowRight, Target, LineChart, Workflow, Sparkles, CheckCircle2 } from "lucide-react";
 
 // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
 export default function Landing() {
   const heroRef = useRef(null);
+  const navigate = useNavigate();
 
   const handleStart = () => {
-    const redirectUrl = window.location.origin + "/dashboard";
-    window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
+    navigate("/diagnose");
   };
 
   useEffect(() => {
@@ -231,7 +232,7 @@ export default function Landing() {
               <ArrowRight className="w-5 h-5" />
             </button>
             <div className="mt-4 text-xs text-muted-foreground font-mono">
-              No credit card · Google sign-in · 7-day session
+              No credit card · No sign-up needed to try · Sign in to save
             </div>
           </div>
         </div>

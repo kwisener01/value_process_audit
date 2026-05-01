@@ -350,6 +350,34 @@ async def project_report(project_id: str, user=Depends(get_current_user)):
     return doc
 
 
+@api_router.post("/public/diagnose")
+async def public_diagnose(payload: ProjectIn):
+    """Run analysis + ROI WITHOUT auth or DB save. For anonymous landing-page diagnose flow."""
+    doc = {
+        "project_id": "anon",
+        "name": payload.name or "Diagnostic",
+        "industry": payload.industry,
+        "workflow_description": payload.workflow_description,
+        "problems": payload.problems,
+        "baseline": payload.baseline.model_dump() if payload.baseline else {},
+    }
+    try:
+        analysis = await analyze_workflow(doc)
+    except Exception as e:
+        logger.exception("public diagnose analyze failed")
+        msg = str(e).lower()
+        if any(k in msg for k in ("budget", "exceeded", "quota", "insufficient", "unauthorized", "401", "429", "badgateway", "502", "503")):
+            raise HTTPException(status_code=502, detail="LLM provider rejected the request. Please try again later.")
+        raise HTTPException(status_code=500, detail=f"Analysis failed: {e}")
+
+    roi = compute_roi(doc["baseline"], {})
+    return {
+        "input": doc,
+        "analysis": analysis,
+        "roi": roi,
+    }
+
+
 @api_router.get("/")
 async def root():
     return {"service": "Value Stream AI Mapper", "status": "ok"}
