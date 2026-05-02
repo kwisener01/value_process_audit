@@ -333,9 +333,22 @@ async def billing_status(
 
     # Otherwise, try Stripe. If it fails (e.g. platform proxy bug), fall back to pending —
     # webhook will promote when payment actually completes.
-    stripe = _stripe_client(request)
+    payment_status = None
+    session_status = None
     try:
-        status: CheckoutStatusResponse = await stripe.get_checkout_status(session_id)
+        stripe = _stripe_client(request)
+        try:
+            status_resp: CheckoutStatusResponse = await stripe.get_checkout_status(session_id)
+            payment_status = status_resp.payment_status
+            session_status = status_resp.status
+        except Exception as wrapper_err:
+            # Wrapper has a Pydantic parsing bug for StripeObject — fall back to raw stripe SDK.
+            logger.info("emergentintegrations parse failed, retrying via stripe SDK: %s", wrapper_err)
+            import stripe as stripe_sdk
+            stripe_sdk.api_key = os.environ["STRIPE_API_KEY"]
+            sess = stripe_sdk.checkout.Session.retrieve(session_id)
+            payment_status = getattr(sess, "payment_status", None) or sess["payment_status"]
+            session_status = getattr(sess, "status", None) or sess["status"]
     except Exception as e:
         logger.warning("Stripe status check failed, returning pending: %s", e)
         return {
@@ -343,9 +356,6 @@ async def billing_status(
             "status": tx.get("status") or "open",
             "plan_id": tx.get("plan_id"),
         }
-
-    payment_status = status.payment_status
-    session_status = status.status
 
     # Idempotent update — only promote the plan once
     if payment_status == "paid" and tx.get("payment_status") != "paid":
