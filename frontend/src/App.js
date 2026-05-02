@@ -13,6 +13,11 @@ import Pricing from "@/pages/Pricing";
 import Settings from "@/pages/Settings";
 import Diagnose from "@/pages/Diagnose";
 import BillingReturn from "@/pages/BillingReturn";
+import About from "@/pages/About";
+import Contact from "@/pages/Contact";
+import Terms from "@/pages/Terms";
+import Privacy from "@/pages/Privacy";
+import Refunds from "@/pages/Refunds";
 
 function AppRouter() {
   const location = useLocation();
@@ -25,6 +30,11 @@ function AppRouter() {
       <Route path="/" element={<Landing />} />
       <Route path="/diagnose" element={<Diagnose />} />
       <Route path="/pricing" element={<Pricing />} />
+      <Route path="/about" element={<About />} />
+      <Route path="/contact" element={<Contact />} />
+      <Route path="/terms" element={<Terms />} />
+      <Route path="/privacy" element={<Privacy />} />
+      <Route path="/refunds" element={<Refunds />} />
       <Route
         path="/dashboard"
         element={

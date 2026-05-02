@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import TopNav from "@/components/TopNav";
+import Footer from "@/components/Footer";
 import { ArrowRight, Calendar, Target, LineChart, Workflow, Sparkles, CheckCircle2 } from "lucide-react";
 
 // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
@@ -258,14 +259,8 @@ export default function Landing() {
         </div>
       </section>
 
-      <footer className="py-10">
-        <div className="max-w-[1400px] mx-auto px-6 lg:px-10 flex flex-wrap items-center justify-between gap-4 text-xs text-muted-foreground font-mono">
-          <div>© 2026 Fynix Systems · Value Stream AI Mapper</div>
-          <div className="flex items-center gap-6">
-            <span>Built with Claude 4.5</span>
-            <span>Live research via Tavily</span>
-          </div>
-        </div>
+      <footer>
+        <Footer />
       </footer>
     </div>
   );

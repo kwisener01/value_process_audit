@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import TopNav from "@/components/TopNav";
+import Footer from "@/components/Footer";
 import { api, publicApi, fmtUSD } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { Calendar, Check, Loader2 } from "lucide-react";
@@ -196,6 +197,7 @@ export default function Pricing() {
           Payments via Stripe (test mode). Card: 4242 4242 4242 4242 · any future date · any CVC · any ZIP.
         </div>
       </main>
+      <Footer />
     </div>
   );
 }
