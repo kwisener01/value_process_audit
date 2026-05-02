@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { api } from "@/lib/api";
+import { api, clearToken, getToken } from "@/lib/api";
 
 const AuthContext = createContext({
   user: null,
@@ -13,11 +13,17 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
+    if (!getToken()) {
+      setUser(null);
+      setLoading(false);
+      return;
+    }
     try {
       const { data } = await api.get("/auth/me");
       setUser(data);
     } catch (err) {
-      console.warn("auth/me failed (likely unauthenticated)", err?.response?.status);
+      console.warn("auth/me failed", err?.response?.status);
+      clearToken();
       setUser(null);
     } finally {
       setLoading(false);
@@ -39,6 +45,7 @@ export function AuthProvider({ children }) {
     } catch (err) {
       console.warn("logout request failed", err);
     }
+    clearToken();
     setUser(null);
     window.location.href = "/";
   };

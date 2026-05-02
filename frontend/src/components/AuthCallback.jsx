@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { api } from "@/lib/api";
+import { api, setToken } from "@/lib/api";
 
 export default function AuthCallback() {
   const navigate = useNavigate();
@@ -20,6 +20,7 @@ export default function AuthCallback() {
       }
       try {
         const { data } = await api.post("/auth/session", { session_id: sessionId });
+        if (data?.session_token) setToken(data.session_token);
         navigate("/dashboard", { replace: true, state: { user: data.user } });
       } catch (err) {
         console.error("Auth exchange failed", err);

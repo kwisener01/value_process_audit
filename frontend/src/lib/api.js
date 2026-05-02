@@ -3,15 +3,45 @@ import axios from "axios";
 export const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 export const API = `${BACKEND_URL}/api`;
 
-// Authenticated client — sends cookies. Used for /auth/* and /projects/* routes.
+const TOKEN_KEY = "vsm_session_token";
+
+export const getToken = () => {
+  try {
+    return window.localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+};
+
+export const setToken = (t) => {
+  try {
+    if (t) window.localStorage.setItem(TOKEN_KEY, t);
+    else window.localStorage.removeItem(TOKEN_KEY);
+  } catch (err) {
+    console.warn("localStorage unavailable", err);
+  }
+};
+
+export const clearToken = () => setToken(null);
+
+// Authenticated client — uses Bearer token from localStorage (NOT cookies).
+// This avoids CORS preflight issues with Cloudflare's edge wildcard response.
 export const api = axios.create({
   baseURL: API,
-  withCredentials: true,
+  withCredentials: false,
   timeout: 120000,
 });
 
-// Public client — no credentials, so CORS preflight works with wildcard origins (needed because
-// Cloudflare's edge intercepts OPTIONS requests and returns access-control-allow-origin: *).
+api.interceptors.request.use((config) => {
+  const t = getToken();
+  if (t) {
+    config.headers = config.headers || {};
+    config.headers.Authorization = `Bearer ${t}`;
+  }
+  return config;
+});
+
+// Public client — no auth, no credentials.
 export const publicApi = axios.create({
   baseURL: API,
   withCredentials: false,
