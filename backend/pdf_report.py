@@ -16,7 +16,7 @@ BASE_CSS = """
         font-family: "Helvetica", Arial, sans-serif;
     }
     @bottom-left {
-        content: "Value Stream AI Mapper";
+        content: "Fynix Systems · Value Stream AI Mapper";
         font-size: 9pt;
         color: #6b7280;
         font-family: "Helvetica", Arial, sans-serif;
