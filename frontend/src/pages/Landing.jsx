@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import TopNav from "@/components/TopNav";
-import { ArrowRight, Target, LineChart, Workflow, Sparkles, CheckCircle2 } from "lucide-react";
+import { ArrowRight, Calendar, Target, LineChart, Workflow, Sparkles, CheckCircle2 } from "lucide-react";
 
 // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
 export default function Landing() {
@@ -68,6 +68,16 @@ export default function Landing() {
                 data-testid="hero-secondary-btn"
               >
                 See how it works
+              </a>
+              <a
+                href="https://calendly.com/kevinnwisener/30min"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 h-14 px-6 text-base font-medium text-ink hover:text-klein transition-colors"
+                data-testid="hero-book-call-btn"
+              >
+                <Calendar className="w-4 h-4" />
+                Book a call
               </a>
             </div>
             <div className="mt-10 flex flex-wrap items-center gap-6 text-sm text-muted-foreground">
@@ -231,6 +241,16 @@ export default function Landing() {
               Start free analysis
               <ArrowRight className="w-5 h-5" />
             </button>
+            <a
+              href="https://calendly.com/kevinnwisener/30min"
+              target="_blank"
+              rel="noreferrer"
+              className="mt-3 w-full border border-ink h-12 text-sm font-medium hover:bg-ink hover:text-white transition-colors inline-flex items-center justify-center gap-2"
+              data-testid="footer-book-call-btn"
+            >
+              <Calendar className="w-4 h-4" />
+              Or book a 30-min call
+            </a>
             <div className="mt-4 text-xs text-muted-foreground font-mono">
               No credit card · No sign-up needed to try · Sign in to save
             </div>

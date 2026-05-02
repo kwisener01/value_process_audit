@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import TopNav from "@/components/TopNav";
 import { api, publicApi, fmtUSD } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
-import { Check, Loader2 } from "lucide-react";
+import { Calendar, Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 const CTA_LABEL = { starter: "Current plan", operator: "Upgrade", consultant: "Upgrade" };
@@ -57,6 +57,12 @@ export default function Pricing() {
 
   const handleUpgrade = async (planId) => {
     if (!user) {
+      // Persist upgrade intent so we can resume checkout after Google OAuth.
+      try {
+        window.sessionStorage.setItem("vsm_pending_plan", planId);
+      } catch (err) {
+        console.warn("sessionStorage unavailable", err);
+      }
       const redirectUrl = window.location.origin + "/pricing";
       window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
       return;
@@ -79,6 +85,26 @@ export default function Pricing() {
       setCheckoutLoading(null);
     }
   };
+
+  // Resume checkout if user just came back from OAuth with a pending plan.
+  useEffect(() => {
+    if (!user) return;
+    let pending = null;
+    try {
+      pending = window.sessionStorage.getItem("vsm_pending_plan");
+    } catch {
+      return;
+    }
+    if (pending && pending !== "starter") {
+      try {
+        window.sessionStorage.removeItem("vsm_pending_plan");
+      } catch (err) {
+        console.warn(err);
+      }
+      handleUpgrade(pending);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
 
   const currentPlanId = me?.plan?.id;
 
