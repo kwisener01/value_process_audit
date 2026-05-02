@@ -12,6 +12,7 @@ import Report from "@/pages/Report";
 import Pricing from "@/pages/Pricing";
 import Settings from "@/pages/Settings";
 import Diagnose from "@/pages/Diagnose";
+import BillingReturn from "@/pages/BillingReturn";
 
 function AppRouter() {
   const location = useLocation();
@@ -61,6 +62,14 @@ function AppRouter() {
         element={
           <ProtectedRoute>
             <Settings />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/billing/return"
+        element={
+          <ProtectedRoute>
+            <BillingReturn />
           </ProtectedRoute>
         }
       />

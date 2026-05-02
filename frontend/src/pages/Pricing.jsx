@@ -1,52 +1,87 @@
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import TopNav from "@/components/TopNav";
-import { Check } from "lucide-react";
+import { api, publicApi, fmtUSD } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
+import { Check, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 
-const plans = [
-  {
-    name: "Starter",
-    price: "Free",
-    period: "forever",
-    features: [
-      "3 projects / month",
-      "Claude 4.5 analysis",
-      "Live tool discovery (5 runs)",
-      "Three-scenario ROI",
-      "Print-to-PDF report",
-    ],
-    cta: "Start free",
-    featured: false,
-  },
-  {
-    name: "Operator",
-    price: "$49",
-    period: "per month",
-    features: [
-      "Unlimited projects",
-      "Unlimited tool discovery",
-      "Scenario comparison",
-      "Branded reports",
-      "Priority support",
-    ],
-    cta: "Upgrade",
-    featured: true,
-  },
-  {
-    name: "Consultant",
-    price: "$199",
-    period: "per month",
-    features: [
-      "Everything in Operator",
-      "White-label reports",
-      "Client-facing share links",
-      "CRM + Google Sheets export",
-      "Team collaboration",
-    ],
-    cta: "Talk to us",
-    featured: false,
-  },
-];
+const CTA_LABEL = { starter: "Current plan", operator: "Upgrade", consultant: "Upgrade" };
 
 export default function Pricing() {
+  const [plans, setPlans] = useState([]);
+  const [me, setMe] = useState(null);
+  const [checkoutLoading, setCheckoutLoading] = useState(null);
+  const { user } = useAuth();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    publicApi.get("/billing/plans").then((r) => setPlans(r.data)).catch(() => {});
+    if (user) {
+      api.get("/billing/me").then((r) => setMe(r.data)).catch(() => {});
+    }
+  }, [user]);
+
+  const planMeta = {
+    starter: {
+      features: [
+        "3 projects / month",
+        "5 tool discovery runs / month",
+        "Claude 4.5 analysis",
+        "Three-scenario ROI",
+        "Print-to-PDF report",
+      ],
+      featured: false,
+    },
+    operator: {
+      features: [
+        "Unlimited projects",
+        "Unlimited tool discovery",
+        "Scenario comparison",
+        "Branded reports",
+        "Priority support",
+      ],
+      featured: true,
+    },
+    consultant: {
+      features: [
+        "Everything in Operator",
+        "White-label reports",
+        "Client-facing share links",
+        "CRM + Google Sheets export",
+        "Team collaboration",
+      ],
+      featured: false,
+    },
+  };
+
+  const handleUpgrade = async (planId) => {
+    if (!user) {
+      const redirectUrl = window.location.origin + "/pricing";
+      window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
+      return;
+    }
+    if (planId === "starter") {
+      navigate("/dashboard");
+      return;
+    }
+    setCheckoutLoading(planId);
+    try {
+      const origin = window.location.origin;
+      const { data } = await api.post("/billing/checkout", {
+        plan_id: planId,
+        origin_url: origin,
+      });
+      window.location.href = data.url;
+    } catch (e) {
+      console.error(e);
+      toast.error(e?.response?.data?.detail || "Checkout failed");
+      setCheckoutLoading(null);
+    }
+  };
+
+  const currentPlanId = me?.plan?.id;
+
   return (
     <div className="min-h-screen bg-white" data-testid="pricing-page">
       <TopNav />
@@ -60,49 +95,79 @@ export default function Pricing() {
             Start free. Upgrade when you need unlimited analyses, white-labeled
             reports, or client-facing share links.
           </p>
+          {me && (
+            <div className="mt-5 inline-flex items-center gap-2 border border-border px-3 py-1.5 text-xs font-mono">
+              <span className="w-1.5 h-1.5 bg-klein rounded-full" />
+              You're on{" "}
+              <span className="font-medium text-ink">{me.plan.name}</span> ·{" "}
+              {me.usage.projects_this_month} projects · {me.usage.discover_tools_this_month} tool runs this month
+            </div>
+          )}
         </div>
 
         <div className="grid md:grid-cols-3 border border-ink">
-          {plans.map((p) => (
-            <div
-              key={p.name}
-              className={`p-8 border-r last:border-r-0 border-ink ${p.featured ? "bg-klein text-white" : "bg-white"}`}
-              data-testid={`plan-${p.name.toLowerCase()}`}
-            >
-              <div className={`overline mb-4 ${p.featured ? "text-white/80" : ""}`}>
-                {p.name}
-              </div>
-              <div className="flex items-baseline gap-2 mb-2">
-                <span className="font-display font-black text-5xl tracking-tighter">
-                  {p.price}
-                </span>
-              </div>
-              <div className={`text-xs font-mono mb-8 ${p.featured ? "text-white/70" : "text-muted-foreground"}`}>
-                {p.period}
-              </div>
-              <ul className="space-y-3 mb-10">
-                {p.features.map((f) => (
-                  <li key={f} className="flex items-start gap-2 text-sm">
-                    <Check className={`w-4 h-4 mt-0.5 shrink-0 ${p.featured ? "text-white" : "text-klein"}`} />
-                    {f}
-                  </li>
-                ))}
-              </ul>
-              <button
-                className={`w-full h-12 text-sm font-medium transition-colors ${
-                  p.featured
-                    ? "bg-white text-klein hover:bg-paper"
-                    : "bg-ink text-white hover:bg-klein"
+          {plans.map((p) => {
+            const meta = planMeta[p.id] || { features: [], featured: false };
+            const isCurrent = currentPlanId === p.id;
+            return (
+              <div
+                key={p.id}
+                className={`p-8 border-r last:border-r-0 border-ink ${
+                  meta.featured ? "bg-klein text-white" : "bg-white"
                 }`}
+                data-testid={`plan-${p.id}`}
               >
-                {p.cta}
-              </button>
-            </div>
-          ))}
+                <div className={`overline mb-4 ${meta.featured ? "text-white/80" : ""}`}>
+                  {p.name}
+                </div>
+                <div className="flex items-baseline gap-1 mb-2">
+                  <span className="font-display font-black text-5xl tracking-tighter">
+                    {p.amount_usd === 0 ? "Free" : fmtUSD(p.amount_usd)}
+                  </span>
+                  {p.amount_usd > 0 && (
+                    <span className={`text-sm ${meta.featured ? "text-white/70" : "text-muted-foreground"}`}>
+                      /mo
+                    </span>
+                  )}
+                </div>
+                <div className={`text-xs font-mono mb-8 ${meta.featured ? "text-white/70" : "text-muted-foreground"}`}>
+                  {p.id === "starter" ? "forever" : "per month"}
+                </div>
+                <ul className="space-y-3 mb-10">
+                  {meta.features.map((f) => (
+                    <li key={f} className="flex items-start gap-2 text-sm">
+                      <Check className={`w-4 h-4 mt-0.5 shrink-0 ${meta.featured ? "text-white" : "text-klein"}`} />
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+                <button
+                  onClick={() => handleUpgrade(p.id)}
+                  disabled={isCurrent || checkoutLoading === p.id}
+                  className={`w-full h-12 text-sm font-medium transition-colors inline-flex items-center justify-center gap-2 ${
+                    meta.featured
+                      ? "bg-white text-klein hover:bg-paper"
+                      : "bg-ink text-white hover:bg-klein"
+                  } disabled:opacity-60 disabled:pointer-events-none`}
+                  data-testid={`plan-${p.id}-cta`}
+                >
+                  {checkoutLoading === p.id ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" /> Redirecting…
+                    </>
+                  ) : isCurrent ? (
+                    "Current plan"
+                  ) : (
+                    CTA_LABEL[p.id] || "Choose"
+                  )}
+                </button>
+              </div>
+            );
+          })}
         </div>
 
         <div className="mt-8 text-xs font-mono text-muted-foreground">
-          Paid plans launching soon. Starter is fully functional today.
+          Payments via Stripe (test mode). Card: 4242 4242 4242 4242 · any future date · any CVC · any ZIP.
         </div>
       </main>
     </div>

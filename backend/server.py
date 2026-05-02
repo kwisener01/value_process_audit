@@ -15,6 +15,14 @@ import httpx
 from ai_engine import analyze_workflow
 from web_search import discover_latest_tools
 from roi_calculator import compute_roi
+from billing import PLANS, get_plan, is_paid_plan, limit_for
+from pdf_report import render_report_pdf
+from fastapi.responses import Response as FastResponse
+from emergentintegrations.payments.stripe.checkout import (
+    StripeCheckout,
+    CheckoutSessionRequest,
+    CheckoutStatusResponse,
+)
 
 
 ROOT_DIR = Path(__file__).parent
@@ -162,6 +170,235 @@ async def auth_logout(
     return {"ok": True}
 
 
+# ============================== BILLING ==============================
+
+async def _current_plan_for(user: dict) -> str:
+    """Resolve current plan: check active subscription, else starter."""
+    sub = await db.subscriptions.find_one(
+        {"user_id": user["user_id"], "status": "active"},
+        {"_id": 0},
+        sort=[("expires_at", -1)],
+    )
+    if not sub:
+        return "starter"
+    expires_at = sub.get("expires_at")
+    if isinstance(expires_at, str):
+        expires_at = datetime.fromisoformat(expires_at)
+    if expires_at and expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if expires_at and expires_at < datetime.now(timezone.utc):
+        return "starter"
+    return sub.get("plan_id", "starter")
+
+
+async def _month_usage(user_id: str, collection: str) -> int:
+    """Count docs for user in current calendar month."""
+    now = datetime.now(timezone.utc)
+    start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    return await db[collection].count_documents(
+        {"user_id": user_id, "created_at": {"$gte": start.isoformat()}}
+    )
+
+
+async def _enforce_limit(user: dict, key: str, current: int):
+    plan_id = await _current_plan_for(user)
+    limit = limit_for(plan_id, key)
+    if limit is not None and current >= limit:
+        raise HTTPException(
+            status_code=402,
+            detail=f"Your {plan_id.title()} plan limit for this feature has been reached ({current}/{limit}). Upgrade on the Pricing page.",
+        )
+
+
+def _stripe_client(request: Request) -> StripeCheckout:
+    api_key = os.environ.get("STRIPE_API_KEY")
+    if not api_key:
+        raise HTTPException(status_code=500, detail="STRIPE_API_KEY not configured")
+    host_url = str(request.base_url).rstrip("/")
+    webhook_url = f"{host_url}/api/webhook/stripe"
+    return StripeCheckout(api_key=api_key, webhook_url=webhook_url)
+
+
+class CheckoutIn(BaseModel):
+    plan_id: str
+    origin_url: str
+
+
+@api_router.get("/billing/plans")
+async def billing_plans():
+    """Public: list available plans."""
+    return list(PLANS.values())
+
+
+@api_router.get("/billing/me")
+async def billing_me(user=Depends(get_current_user)):
+    plan_id = await _current_plan_for(user)
+    plan = get_plan(plan_id) or PLANS["starter"]
+    projects_used = await _month_usage(user["user_id"], "projects")
+    discover_used = await db.tool_discoveries.count_documents(
+        {"user_id": user["user_id"], "created_at": {"$gte": datetime.now(timezone.utc).replace(day=1, hour=0, minute=0, second=0, microsecond=0).isoformat()}}
+    )
+    return {
+        "plan": plan,
+        "usage": {
+            "projects_this_month": projects_used,
+            "discover_tools_this_month": discover_used,
+        },
+    }
+
+
+@api_router.post("/billing/checkout")
+async def billing_checkout(
+    payload: CheckoutIn, request: Request, user=Depends(get_current_user)
+):
+    plan = get_plan(payload.plan_id)
+    if not plan or not is_paid_plan(payload.plan_id):
+        raise HTTPException(status_code=400, detail="Invalid or free plan selected")
+
+    stripe = _stripe_client(request)
+    origin = payload.origin_url.rstrip("/")
+    success_url = f"{origin}/billing/return?session_id={{CHECKOUT_SESSION_ID}}"
+    cancel_url = f"{origin}/pricing"
+
+    req = CheckoutSessionRequest(
+        amount=float(plan["amount_usd"]),  # backend-defined, never from client
+        currency="usd",
+        success_url=success_url,
+        cancel_url=cancel_url,
+        metadata={
+            "plan_id": plan["id"],
+            "user_id": user["user_id"],
+            "user_email": user["email"],
+        },
+    )
+    session = await stripe.create_checkout_session(req)
+
+    # MANDATORY: persist transaction as initiated
+    await db.payment_transactions.insert_one(
+        {
+            "transaction_id": f"tx_{uuid.uuid4().hex[:12]}",
+            "session_id": session.session_id,
+            "user_id": user["user_id"],
+            "user_email": user["email"],
+            "plan_id": plan["id"],
+            "amount_usd": plan["amount_usd"],
+            "currency": "usd",
+            "payment_status": "initiated",
+            "status": "open",
+            "metadata": {"plan_id": plan["id"], "user_id": user["user_id"]},
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        }
+    )
+    return {"url": session.url, "session_id": session.session_id}
+
+
+@api_router.get("/billing/status/{session_id}")
+async def billing_status(
+    session_id: str, request: Request, user=Depends(get_current_user)
+):
+    tx = await db.payment_transactions.find_one(
+        {"session_id": session_id, "user_id": user["user_id"]}, {"_id": 0}
+    )
+    if not tx:
+        raise HTTPException(status_code=404, detail="Transaction not found")
+
+    # Already finalized — return cached
+    if tx.get("payment_status") == "paid":
+        return {
+            "payment_status": "paid",
+            "status": tx.get("status"),
+            "plan_id": tx.get("plan_id"),
+        }
+
+    stripe = _stripe_client(request)
+    try:
+        status: CheckoutStatusResponse = await stripe.get_checkout_status(session_id)
+    except Exception as e:
+        logger.exception("stripe status failed")
+        raise HTTPException(status_code=502, detail=f"Stripe status check failed: {e}")
+
+    payment_status = status.payment_status
+    session_status = status.status
+
+    # Idempotent update — only promote the plan once
+    if payment_status == "paid" and tx.get("payment_status") != "paid":
+        plan = get_plan(tx["plan_id"]) or PLANS["starter"]
+        expires_at = datetime.now(timezone.utc) + timedelta(days=plan["period_days"])
+        await db.subscriptions.update_one(
+            {"user_id": user["user_id"], "plan_id": plan["id"]},
+            {
+                "$set": {
+                    "user_id": user["user_id"],
+                    "plan_id": plan["id"],
+                    "status": "active",
+                    "expires_at": expires_at.isoformat(),
+                    "last_session_id": session_id,
+                    "updated_at": datetime.now(timezone.utc).isoformat(),
+                }
+            },
+            upsert=True,
+        )
+
+    await db.payment_transactions.update_one(
+        {"session_id": session_id},
+        {
+            "$set": {
+                "payment_status": payment_status,
+                "status": session_status,
+                "updated_at": datetime.now(timezone.utc).isoformat(),
+            }
+        },
+    )
+
+    return {
+        "payment_status": payment_status,
+        "status": session_status,
+        "plan_id": tx.get("plan_id"),
+    }
+
+
+@api_router.post("/webhook/stripe")
+async def stripe_webhook(request: Request):
+    body = await request.body()
+    sig = request.headers.get("Stripe-Signature") or ""
+    stripe = _stripe_client(request)
+    try:
+        evt = await stripe.handle_webhook(body, sig)
+    except Exception as e:
+        logger.exception("webhook parse failed")
+        raise HTTPException(status_code=400, detail=f"Invalid webhook: {e}")
+
+    # Mirror the same idempotent promotion as /billing/status
+    if evt.payment_status == "paid" and evt.session_id:
+        tx = await db.payment_transactions.find_one(
+            {"session_id": evt.session_id}, {"_id": 0}
+        )
+        if tx and tx.get("payment_status") != "paid":
+            plan_id = (evt.metadata or {}).get("plan_id") or tx.get("plan_id")
+            user_id = (evt.metadata or {}).get("user_id") or tx.get("user_id")
+            plan = get_plan(plan_id) or PLANS["starter"]
+            expires_at = datetime.now(timezone.utc) + timedelta(days=plan["period_days"])
+            await db.subscriptions.update_one(
+                {"user_id": user_id, "plan_id": plan_id},
+                {
+                    "$set": {
+                        "user_id": user_id,
+                        "plan_id": plan_id,
+                        "status": "active",
+                        "expires_at": expires_at.isoformat(),
+                        "last_session_id": evt.session_id,
+                        "updated_at": datetime.now(timezone.utc).isoformat(),
+                    }
+                },
+                upsert=True,
+            )
+            await db.payment_transactions.update_one(
+                {"session_id": evt.session_id},
+                {"$set": {"payment_status": "paid", "status": "complete"}},
+            )
+    return {"ok": True}
+
+
 # ============================== PROJECTS ==============================
 
 class BaselineMetrics(BaseModel):
@@ -184,6 +421,10 @@ class ProjectIn(BaseModel):
 
 @api_router.post("/projects")
 async def create_project(payload: ProjectIn, user=Depends(get_current_user)):
+    # Gate: projects_per_month
+    used = await _month_usage(user["user_id"], "projects")
+    await _enforce_limit(user, "projects_per_month", used)
+
     project_id = f"prj_{uuid.uuid4().hex[:12]}"
     now_iso = datetime.now(timezone.utc).isoformat()
     doc = {
@@ -285,6 +526,14 @@ async def analyze_project(project_id: str, user=Depends(get_current_user)):
 
 @api_router.post("/projects/{project_id}/discover-tools")
 async def discover_tools(project_id: str, user=Depends(get_current_user)):
+    # Gate: discover_tools_per_month
+    now = datetime.now(timezone.utc)
+    start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    used = await db.tool_discoveries.count_documents(
+        {"user_id": user["user_id"], "created_at": {"$gte": start.isoformat()}}
+    )
+    await _enforce_limit(user, "discover_tools_per_month", used)
+
     doc = await db.projects.find_one(
         {"project_id": project_id, "user_id": user["user_id"]}, {"_id": 0}
     )
@@ -311,6 +560,14 @@ async def discover_tools(project_id: str, user=Depends(get_current_user)):
     await db.projects.update_one(
         {"project_id": project_id, "user_id": user["user_id"]},
         {"$set": {"latest_tools": payload, "updated_at": fetched_at}},
+    )
+    # Track usage for plan limits
+    await db.tool_discoveries.insert_one(
+        {
+            "user_id": user["user_id"],
+            "project_id": project_id,
+            "created_at": fetched_at,
+        }
     )
     return payload
 
@@ -350,6 +607,29 @@ async def project_report(project_id: str, user=Depends(get_current_user)):
     return doc
 
 
+@api_router.get("/projects/{project_id}/report.pdf")
+async def project_report_pdf(project_id: str, user=Depends(get_current_user)):
+    doc = await db.projects.find_one(
+        {"project_id": project_id, "user_id": user["user_id"]}, {"_id": 0}
+    )
+    if not doc:
+        raise HTTPException(status_code=404, detail="Project not found")
+    if not doc.get("roi_result"):
+        doc["roi_result"] = compute_roi(doc.get("baseline") or {}, {})
+    try:
+        pdf_bytes = render_report_pdf(doc)
+    except Exception as e:
+        logger.exception("pdf render failed")
+        raise HTTPException(status_code=500, detail=f"PDF generation failed: {e}")
+    safe_name = "".join(c if c.isalnum() or c in "-_ " else "_" for c in (doc.get("name") or "report"))
+    filename = f"{safe_name}.pdf"
+    return FastResponse(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
 @api_router.post("/public/diagnose")
 async def public_diagnose(payload: ProjectIn):
     """Run analysis + ROI WITHOUT auth or DB save. For anonymous landing-page diagnose flow."""
@@ -377,6 +657,24 @@ async def public_diagnose(payload: ProjectIn):
         "analysis": analysis,
         "roi": roi,
     }
+
+
+@api_router.post("/public/discover-tools")
+async def public_discover(payload: ProjectIn):
+    """Anonymous Tavily-powered tool discovery for the /diagnose landing flow."""
+    try:
+        data = await discover_latest_tools(
+            workflow=payload.workflow_description,
+            problems=payload.problems or [],
+        )
+    except Exception as e:
+        logger.exception("public discover failed")
+        low = str(e).lower()
+        if any(k in low for k in ("401", "quota", "insufficient", "unauthorized", "429", "budget", "exceeded")):
+            raise HTTPException(status_code=502, detail="Web research provider rejected the request.")
+        raise HTTPException(status_code=500, detail=f"Discovery failed: {e}")
+    fetched_at = datetime.now(timezone.utc).isoformat()
+    return {"fetched_at": fetched_at, **data}
 
 
 @api_router.get("/")

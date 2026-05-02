@@ -52,6 +52,8 @@ export default function Diagnose() {
   const [step, setStep] = useState(0);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
+  const [tools, setTools] = useState(null);
+  const [toolsLoading, setToolsLoading] = useState(false);
 
   const [form, setForm] = useState({
     name: "",
@@ -98,6 +100,13 @@ export default function Diagnose() {
       const { data } = await publicApi.post("/public/diagnose", cleaned);
       setResult(data);
       setStep(3);
+      // Kick off tool discovery in parallel — non-blocking.
+      setToolsLoading(true);
+      publicApi
+        .post("/public/discover-tools", cleaned)
+        .then((r) => setTools(r.data))
+        .catch((err) => console.warn("tool discovery failed", err?.response?.status))
+        .finally(() => setToolsLoading(false));
     } catch (e) {
       console.error("diagnose failed", e);
       const status = e?.response?.status;
@@ -359,6 +368,68 @@ export default function Diagnose() {
                   <RecommendationCard rec={r} key={r.id} />
                 ))}
               </div>
+            </section>
+
+            {/* Latest tools — Tavily live research */}
+            <section>
+              <h2 className="font-display font-bold text-2xl tracking-tight mb-5 flex items-center gap-2">
+                Latest tools
+                {toolsLoading && (
+                  <span className="text-sm font-mono text-muted-foreground">
+                    fetching live results…
+                  </span>
+                )}
+              </h2>
+              {toolsLoading && !tools && (
+                <div className="border border-border p-6 text-center text-sm text-muted-foreground" data-testid="diagnose-tools-loading">
+                  Searching the web for the most relevant AI tools…
+                </div>
+              )}
+              {tools && tools.tools?.length > 0 && (
+                <>
+                  <div className="grid md:grid-cols-2 gap-4">
+                    {tools.tools.map((t, i) => (
+                      <a
+                        href={t.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        key={t.url || `diagnose-tool-${i}-${t.name}`}
+                        className="border border-border bg-white p-5 hover-hard block"
+                        data-testid={`diagnose-tool-${i}`}
+                      >
+                        <div className="overline">{t.category}</div>
+                        <div className="font-display font-bold text-lg tracking-tight mt-1">
+                          {t.name}
+                        </div>
+                        <div className="text-xs text-muted-foreground font-mono mb-3">{t.vendor}</div>
+                        <p className="text-sm text-muted-foreground leading-relaxed">{t.one_liner}</p>
+                        <div className="mt-3 pt-3 border-t border-border text-xs space-y-1">
+                          <div><span className="overline w-14 inline-block">Fit</span> {t.why_relevant}</div>
+                          <div><span className="overline w-14 inline-block">Pricing</span> {t.pricing_note}</div>
+                        </div>
+                      </a>
+                    ))}
+                  </div>
+                  {tools.citations?.length > 0 && (
+                    <div className="mt-6 border-t border-border pt-3 text-xs">
+                      <div className="overline mb-2">Sources</div>
+                      <div className="flex flex-wrap gap-3">
+                        {tools.citations.map((c, i) => (
+                          <a
+                            key={c || `diagnose-cite-${i}`}
+                            href={c}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-klein hover:underline font-mono truncate max-w-xs"
+                          >
+                            [{i + 1}] {c}
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
             </section>
 
             {/* 30-60-90 */}

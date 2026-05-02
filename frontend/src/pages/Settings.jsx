@@ -1,9 +1,21 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import TopNav from "@/components/TopNav";
 import { useAuth } from "@/context/AuthContext";
-import { LogOut } from "lucide-react";
+import { api } from "@/lib/api";
+import { LogOut, Sparkles } from "lucide-react";
 
 export default function Settings() {
   const { user, logout } = useAuth();
+  const [me, setMe] = useState(null);
+
+  useEffect(() => {
+    api.get("/billing/me").then((r) => setMe(r.data)).catch(() => {});
+  }, []);
+
+  const plan = me?.plan;
+  const usage = me?.usage;
+
   return (
     <div className="min-h-screen bg-white" data-testid="settings-page">
       <TopNav />
@@ -31,7 +43,42 @@ export default function Settings() {
           </div>
         </div>
 
-        <div className="border border-border p-8 mb-8">
+        <div className="border border-ink p-8 mb-8" data-testid="settings-plan">
+          <div className="flex items-start justify-between gap-6 flex-wrap">
+            <div>
+              <div className="overline mb-3">Subscription</div>
+              <div className="flex items-baseline gap-3 mb-2">
+                <span className="font-display font-black text-3xl tracking-tighter">
+                  {plan?.name || "Starter"}
+                </span>
+                {plan?.amount_usd > 0 && (
+                  <span className="text-sm font-mono text-muted-foreground">
+                    ${plan.amount_usd.toFixed(0)} / month
+                  </span>
+                )}
+              </div>
+              {usage && (
+                <div className="text-sm text-muted-foreground font-mono">
+                  This month: {usage.projects_this_month} projects
+                  {plan?.limits?.projects_per_month != null && ` / ${plan.limits.projects_per_month}`}
+                  {" · "}
+                  {usage.discover_tools_this_month} tool runs
+                  {plan?.limits?.discover_tools_per_month != null && ` / ${plan.limits.discover_tools_per_month}`}
+                </div>
+              )}
+            </div>
+            <Link
+              to="/pricing"
+              className="inline-flex items-center gap-2 bg-klein text-white h-11 px-5 text-sm font-medium hover:bg-kleinHover"
+              data-testid="settings-upgrade"
+            >
+              <Sparkles className="w-4 h-4" />
+              {plan?.id === "starter" ? "Upgrade" : "Manage plans"}
+            </Link>
+          </div>
+        </div>
+
+        <div className="border border-border p-8">
           <div className="overline mb-3">Session</div>
           <p className="text-sm text-muted-foreground mb-5">
             Signed in via Google (7-day session).
@@ -43,22 +90,6 @@ export default function Settings() {
           >
             <LogOut className="w-4 h-4" /> Log out
           </button>
-        </div>
-
-        <div className="border border-border p-8">
-          <div className="overline mb-3">Plan</div>
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="font-display font-bold text-lg">Starter</div>
-              <div className="text-sm text-muted-foreground">Free · unlimited during MVP</div>
-            </div>
-            <a
-              href="/pricing"
-              className="inline-flex items-center bg-ink text-white h-10 px-4 text-sm font-medium hover:bg-klein"
-            >
-              See plans
-            </a>
-          </div>
         </div>
       </main>
     </div>

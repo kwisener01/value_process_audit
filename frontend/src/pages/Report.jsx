@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { api, fmtUSD, fmtNum } from "@/lib/api";
+import { api, API, fmtUSD, fmtNum, getToken } from "@/lib/api";
 import {
   BarChart,
   Bar,
@@ -20,6 +20,32 @@ export default function Report() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [project, setProject] = useState(null);
+  const [downloading, setDownloading] = useState(false);
+
+  const downloadPdf = async () => {
+    setDownloading(true);
+    try {
+      const token = getToken();
+      const res = await fetch(`${API}/projects/${id}/report.pdf`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!res.ok) throw new Error(`PDF request failed: ${res.status}`);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${project?.name || "report"}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      console.error("pdf download failed", e);
+      toast.error("PDF download failed");
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -72,11 +98,13 @@ export default function Report() {
             <ArrowLeft className="w-4 h-4" /> Back
           </button>
           <button
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-2 bg-klein text-white h-10 px-4 text-sm font-medium hover:bg-kleinHover"
-            data-testid="report-print"
+            onClick={downloadPdf}
+            disabled={downloading}
+            className="inline-flex items-center gap-2 bg-klein text-white h-10 px-4 text-sm font-medium hover:bg-kleinHover disabled:opacity-60"
+            data-testid="report-download-pdf"
           >
-            <Printer className="w-4 h-4" /> Print / save PDF
+            <Printer className="w-4 h-4" />
+            {downloading ? "Generating…" : "Download PDF"}
           </button>
         </div>
       </div>

@@ -68,7 +68,12 @@ export default function Project() {
       toast.success("Tools refreshed");
       await load();
     } catch (e) {
-      toast.error("Tool discovery failed");
+      if (e?.isPlanLimit) {
+        toast.error(e.planLimitDetail);
+        setTimeout(() => navigate("/pricing"), 1200);
+      } else {
+        toast.error("Tool discovery failed");
+      }
     } finally {
       setFetchingTools(false);
     }

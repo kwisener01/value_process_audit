@@ -41,6 +41,20 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// Global 402 handler — prompt user to upgrade when they hit a plan limit.
+api.interceptors.response.use(
+  (r) => r,
+  (err) => {
+    if (err?.response?.status === 402 && typeof window !== "undefined") {
+      const detail = err.response.data?.detail || "Plan limit reached. Please upgrade.";
+      // Let callers handle the error, but also surface a global hint in case they don't.
+      err.isPlanLimit = true;
+      err.planLimitDetail = detail;
+    }
+    return Promise.reject(err);
+  },
+);
+
 // Public client — no auth, no credentials.
 export const publicApi = axios.create({
   baseURL: API,

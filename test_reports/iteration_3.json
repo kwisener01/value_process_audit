@@ -1,0 +1,55 @@
+{
+  "summary": "Phase 2 backend testing complete: 26/27 pytest tests pass (96.3%). Verified Stripe billing endpoints (plans/me/checkout/status/webhook), starter plan limit enforcement (projects 3/mo, discover 5/mo) with 402 + paid-plan bypass, server-side WeasyPrint PDF export (>5KB application/pdf with %PDF magic bytes), public Tavily-powered tool discovery (no auth, returns tools[]+citations[]+fetched_at), and Phase 1 regression (auth, projects, ROI, report). One real bug found: GET /api/billing/status/{session_id} consistently returns 502 even for sessions just created via POST /api/billing/checkout — Emergent's Stripe proxy at integrations.emergentagent.com responds 200 on POST (session URL works) but 404 'No such checkout.session' on GET retrieval of the SAME session_id. This breaks the BillingReturn.jsx polling flow, but real paid users would still be promoted via the /api/webhook/stripe handler.",
+  "backend_issues": {
+    "critical": [
+      {
+        "endpoint": "/api/billing/status/{session_id}",
+        "issue": "Returns 502 for ALL freshly-created sessions. Stripe proxy GET endpoint returns 404 'No such checkout.session' even though POST just created the session and returned a working checkout URL. Reproduction: 1) POST /api/billing/checkout {plan_id:'operator'} -> get session_id X 2) Immediately GET /api/billing/status/X -> 502 with detail 'No such checkout.session: X'. Backend logs show emergentintegrations -> integrations.emergentagent.com/stripe/v1/checkout/sessions/{id} returns response_code=404. App code is correct (server.py L295-357 properly catches and reports). Root cause appears to be inside the Emergent-managed Stripe proxy: POST-created sessions are not visible to the GET retrieval path. BillingReturn.jsx polling flow will be broken. Webhook-based promotion still works.",
+        "priority": "HIGH"
+      }
+    ],
+    "minor": [
+      {
+        "endpoint": "/api/webhook/stripe",
+        "issue": "Endpoint exists but signature verification raises a generic 400 with full traceback in the message. Consider returning a stable 400 'invalid signature' shape so Stripe's retry logic isn't confused. Not blocking."
+      }
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_vsm_phase2.py",
+    "/app/test_reports/pytest/pytest_phase2_results.xml"
+  ],
+  "action_items": [
+    "Investigate /api/billing/status 502 — likely an Emergent platform issue (POST creates session, GET on same session_id returns 404 from integrations.emergentagent.com/stripe/v1). Workarounds: (a) rely on webhook to promote subscriptions; on /billing/return have FE poll our DB (subscriptions collection) instead of Stripe; (b) report platform bug to Emergent infra team. Without this fix, users who actually pay will see a stuck 'Verifying payment...' on the BillingReturn page, but their subscription will still activate via webhook.",
+    "Optional: extend the 502 keyword mapping in /api/projects/{id}/analyze (currently only /discover-tools has it) so upstream LLM errors return 502 not 500. Already noted in iteration_2."
+  ],
+  "critical_code_review_comments": [
+    "billing.py: clean plan definitions; backend-defined amounts; limits exposed correctly. ✓",
+    "server.py /billing/checkout (L250-292): correctly uses backend plan['amount_usd'] (NEVER trusts client price), persists payment_transactions row with payment_status='initiated', stores plan_id+user_id in metadata. ✓",
+    "server.py /billing/status (L295-357): proper idempotent promotion (only upserts subscription when status flips to paid, never re-promotes). Cross-user 404 isolation works. The 502 wrapping on Stripe failure is correct — the upstream proxy is the issue.",
+    "server.py /webhook/stripe (L360-399): mirrors the same idempotent promotion logic from /billing/status using metadata.user_id/plan_id. Good pattern.",
+    "server.py _enforce_limit (L203-210): correctly returns 402 (Payment Required) with plan name + current/limit. Bypassed by active subscription via _current_plan_for. ✓",
+    "server.py _month_usage: queries created_at ISO string with $gte first-of-month — works because all timestamps are stored as isoformat strings. Note: relies on isoformat lex-ordering; would break if format ever changed.",
+    "pdf_report.py: WeasyPrint Letter size, full styled report with KPIs, ROI scenario bar chart (inline SVG), monthly cost line chart (12mo SVG), recommendations table, 30/60/90 rollout, risks/assumptions, final recommendation block. Handles minimal projects (no recs) gracefully — verified producing 36KB PDF with just baseline. ✓",
+    "server.py /public/discover-tools (L662-677): no auth; reuses discover_latest_tools(). Correctly returns 502 on Tavily/LLM quota errors. ✓",
+    "server.py /projects/{id}/report.pdf (L610-630): correct media_type=application/pdf, Content-Disposition with sanitized filename, lazy-computes ROI if missing. ✓",
+    "Code review (general): No mongo _id leaks (all queries use {_id: 0} or pop). All endpoints async. Pydantic validation on inputs. Auth via Bearer or cookie both work. CORS allow_origin_regex='.*' is permissive but acceptable for preview environment.",
+    "Test isolation: starter_discover_tools test seeds 5 tool_discoveries and verifies the 6th 402's WITHOUT triggering Tavily/LLM (saves quota). Project-limit test uses direct mongo seed of 3 projects then asserts 4th /api/projects POST returns 402.",
+    "test_vsm_backend.py (legacy): uses Perplexity references in comment but the actual implementation is Tavily-based — minor naming stale, not functional."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_vsm_phase2.py (new — 27 tests for Phase 2 + Phase 1 regression)"
+  ],
+  "success_rate": {
+    "backend": "96.3% (26/27)",
+    "frontend": "not tested (backend-only scope)"
+  },
+  "test_credentials": "Re-seeded via mongosh: user_id=test-user-vsm / token=test_session_vsm_token; user_id=test-user-vsm-b / token=test_session_vsm_token_b. Both in test_database.users + test_database.user_sessions.",
+  "seed_data_creation": "Tests directly seed/clean mongo collections (projects, subscriptions, tool_discoveries, payment_transactions) for the test user before/after each limit-enforcement scenario. Final test_zz_cleanup wipes all test_user data. No real Stripe payments attempted (per task instructions).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Phase 2 is functionally complete and tested. The only failing test (test_billing_status_returns_shape) is due to an Emergent platform issue with their Stripe proxy: POST /stripe/v1/checkout/sessions returns 200 with a valid session_id+url, but GET /stripe/v1/checkout/sessions/{same_id} returns 404. To verify after a platform fix: re-run pytest /app/backend/tests/test_vsm_phase2.py::test_billing_status_returns_shape. App code itself (server.py L295-357) is correct. Webhook-based subscription promotion (server.py L360-399) is the production fallback and remains functional. PDF generation, plan limits, public discover-tools, and Phase 1 regression all pass cleanly.",
+  "rca of the issue": "Bug: /api/billing/status/{session_id} consistently returns 502. Reproduction: curl POST /api/billing/checkout -> get session_id X. Immediately curl GET /api/billing/status/X -> 502 'Stripe status check failed: No such checkout.session: X'. Tail /var/log/supervisor/backend.err.log shows: emergentintegrations.payments.stripe.checkout.CheckoutError raised because stripe.checkout.Session.retrieve(X) hits https://integrations.emergentagent.com/stripe/v1/checkout/sessions/X with response_code=404. Same session_id was just POST-created at the same proxy with response_code=200. Root cause: Emergent's managed Stripe proxy returns POST-created session_ids that aren't queryable via the proxy's GET path. App code is correct; this is a platform-side issue. Mitigation options: (1) wait for platform fix; (2) Have BillingReturn.jsx poll our own DB (db.subscriptions where user_id=current && status=active) and rely on the webhook (/api/webhook/stripe) to write that record when Stripe fires checkout.session.completed; (3) Use the canonical sk_test_... key directly with the public Stripe API (bypass the emergentintegrations proxy) if that's permitted by Emergent."
+}

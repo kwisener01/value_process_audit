@@ -83,7 +83,12 @@ export default function NewAnalysis() {
       navigate(`/project/${proj.project_id}`);
     } catch (e) {
       console.error(e);
-      toast.error(e?.response?.data?.detail || "Analysis failed");
+      if (e?.isPlanLimit) {
+        toast.error(e.planLimitDetail);
+        setTimeout(() => navigate("/pricing"), 1200);
+      } else {
+        toast.error(e?.response?.data?.detail || "Analysis failed");
+      }
     } finally {
       setLoading(false);
     }
