@@ -704,6 +704,78 @@ async def public_discover(payload: ProjectIn):
     return {"fetched_at": fetched_at, **data}
 
 
+class LeadIn(BaseModel):
+    email: str
+    name: Optional[str] = ""
+    company: Optional[str] = ""
+    diagnostic: Dict[str, Any]  # {input, analysis, roi, tools?}
+
+
+@api_router.post("/public/leads")
+async def capture_lead(payload: LeadIn, request: Request):
+    """Anonymous lead capture — stores email + diagnostic snapshot, returns lead_id for PDF download."""
+    email = (payload.email or "").strip().lower()
+    if "@" not in email or "." not in email.split("@")[-1]:
+        raise HTTPException(status_code=400, detail="Please enter a valid email address.")
+
+    lead_id = f"lead_{uuid.uuid4().hex[:14]}"
+    doc = {
+        "lead_id": lead_id,
+        "email": email,
+        "name": (payload.name or "").strip()[:120],
+        "company": (payload.company or "").strip()[:120],
+        "diagnostic": payload.diagnostic,
+        "user_agent": request.headers.get("user-agent", "")[:250],
+        "referrer": request.headers.get("referer", "")[:250],
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    await db.leads.insert_one(doc)
+    return {"lead_id": lead_id}
+
+
+@api_router.get("/public/leads/{lead_id}/report.pdf")
+async def public_lead_pdf(lead_id: str):
+    """Generate and return a PDF of the anonymous diagnostic for a captured lead."""
+    lead = await db.leads.find_one({"lead_id": lead_id}, {"_id": 0})
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+
+    diag = lead.get("diagnostic") or {}
+    analysis = diag.get("analysis") or {}
+    roi = diag.get("roi") or {}
+    source_input = diag.get("input") or {}
+    tools = diag.get("tools") or {}
+
+    project_shape = {
+        "project_id": lead_id,
+        "name": source_input.get("name") or "Diagnostic report",
+        "industry": source_input.get("industry") or "General",
+        "workflow_description": source_input.get("workflow_description") or "",
+        "problems": source_input.get("problems") or [],
+        "baseline": source_input.get("baseline") or {},
+        "recommendations": analysis.get("recommendations") or [],
+        "rollout_plan": analysis.get("rollout_plan"),
+        "root_causes": analysis.get("root_causes") or [],
+        "risks": analysis.get("risks") or [],
+        "assumptions": analysis.get("assumptions") or [],
+        "final_recommendation": analysis.get("final_recommendation") or "",
+        "roi_result": roi,
+        "latest_tools": tools if tools else None,
+    }
+    try:
+        pdf_bytes = render_report_pdf(project_shape)
+    except Exception as e:
+        logger.exception("lead pdf render failed")
+        raise HTTPException(status_code=500, detail=f"PDF generation failed: {e}")
+
+    safe_name = "".join(c if c.isalnum() or c in "-_ " else "_" for c in project_shape["name"])
+    return FastResponse(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{safe_name}.pdf"'},
+    )
+
+
 @api_router.get("/")
 async def root():
     return {"service": "Value Stream AI Mapper", "status": "ok"}

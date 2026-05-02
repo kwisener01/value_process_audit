@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import TopNav from "@/components/TopNav";
-import { api, publicApi, fmtUSD, fmtNum } from "@/lib/api";
+import { API, api, publicApi, fmtUSD, fmtNum } from "@/lib/api";
 import RecommendationCard from "@/components/RecommendationCard";
 import { toast } from "sonner";
 import {
@@ -13,6 +13,8 @@ import {
   CheckCircle2,
   LogIn,
   Save,
+  Download,
+  Mail,
 } from "lucide-react";
 import {
   BarChart,
@@ -54,6 +56,9 @@ export default function Diagnose() {
   const [result, setResult] = useState(null);
   const [tools, setTools] = useState(null);
   const [toolsLoading, setToolsLoading] = useState(false);
+  const [lead, setLead] = useState({ email: "", name: "", company: "" });
+  const [leadCaptured, setLeadCaptured] = useState(false);
+  const [leadSubmitting, setLeadSubmitting] = useState(false);
 
   const [form, setForm] = useState({
     name: "",
@@ -125,6 +130,49 @@ export default function Diagnose() {
   const handleSignIn = () => {
     const redirectUrl = window.location.origin + "/dashboard";
     window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
+  };
+
+  const handleCaptureAndDownload = async (e) => {
+    e?.preventDefault?.();
+    const email = lead.email.trim();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      toast.error("Please enter a valid email address.");
+      return;
+    }
+    setLeadSubmitting(true);
+    try {
+      const payload = {
+        email,
+        name: lead.name.trim(),
+        company: lead.company.trim(),
+        diagnostic: {
+          input: result?.input,
+          analysis: result?.analysis,
+          roi: result?.roi,
+          tools: tools || undefined,
+        },
+      };
+      const { data } = await publicApi.post("/public/leads", payload);
+      setLeadCaptured(true);
+      toast.success("Report unlocked — downloading…");
+      // Trigger PDF download
+      const res = await fetch(`${API}/public/leads/${data.lead_id}/report.pdf`);
+      if (!res.ok) throw new Error(`PDF request failed: ${res.status}`);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${result?.input?.name || "diagnostic"}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error("lead capture failed", err);
+      toast.error(err?.response?.data?.detail || "Couldn't generate the report. Please retry.");
+    } finally {
+      setLeadSubmitting(false);
+    }
   };
 
   const s = result?.roi?.scenarios?.expected;
@@ -493,6 +541,107 @@ export default function Diagnose() {
                 </div>
               </section>
             )}
+
+            {/* Email-gated PDF download */}
+            <section className="border-2 border-ink p-8" data-testid="diagnose-lead-capture">
+              <div className="grid md:grid-cols-5 gap-8 items-start">
+                <div className="md:col-span-2">
+                  <div className="overline mb-3">Download the full report</div>
+                  <h2 className="font-display font-black text-3xl tracking-tighter leading-tight mb-3">
+                    Get the executive PDF.
+                  </h2>
+                  <p className="text-sm text-muted-foreground leading-relaxed">
+                    Boardroom-ready. Full rec table, KPI grid, 30-60-90 rollout, and charts.
+                    Drop your email and we'll unlock the download.
+                  </p>
+                </div>
+                {leadCaptured ? (
+                  <div className="md:col-span-3 border border-klein p-6 bg-klein/5">
+                    <div className="flex items-center gap-3 mb-3">
+                      <CheckCircle2 className="w-5 h-5 text-klein" />
+                      <span className="font-display font-bold text-lg">Report unlocked</span>
+                    </div>
+                    <p className="text-sm text-muted-foreground mb-5">
+                      Your PDF just downloaded. If it didn't, click below to re-download.
+                    </p>
+                    <button
+                      onClick={handleCaptureAndDownload}
+                      disabled={leadSubmitting}
+                      className="inline-flex items-center gap-2 bg-ink text-white h-11 px-5 text-sm font-medium hover:bg-klein disabled:opacity-60"
+                      data-testid="diagnose-redownload-btn"
+                    >
+                      <Download className="w-4 h-4" />
+                      {leadSubmitting ? "Generating…" : "Re-download PDF"}
+                    </button>
+                  </div>
+                ) : (
+                  <form
+                    onSubmit={handleCaptureAndDownload}
+                    className="md:col-span-3 space-y-4"
+                    data-testid="diagnose-lead-form"
+                  >
+                    <div className="grid md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="overline block mb-2">Work email</label>
+                        <input
+                          type="email"
+                          required
+                          value={lead.email}
+                          onChange={(e) => setLead({ ...lead, email: e.target.value })}
+                          placeholder="you@company.com"
+                          className="w-full h-12 px-4 border border-border focus:border-klein text-base bg-white"
+                          data-testid="diagnose-lead-email"
+                        />
+                      </div>
+                      <div>
+                        <label className="overline block mb-2">Name (optional)</label>
+                        <input
+                          type="text"
+                          value={lead.name}
+                          onChange={(e) => setLead({ ...lead, name: e.target.value })}
+                          className="w-full h-12 px-4 border border-border focus:border-klein text-base bg-white"
+                          data-testid="diagnose-lead-name"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="overline block mb-2">Company (optional)</label>
+                      <input
+                        type="text"
+                        value={lead.company}
+                        onChange={(e) => setLead({ ...lead, company: e.target.value })}
+                        className="w-full h-12 px-4 border border-border focus:border-klein text-base bg-white"
+                        data-testid="diagnose-lead-company"
+                      />
+                    </div>
+                    <div className="flex items-center gap-3 pt-1">
+                      <button
+                        type="submit"
+                        disabled={leadSubmitting}
+                        className="inline-flex items-center gap-2 bg-klein text-white h-12 px-6 text-sm font-medium hover:bg-kleinHover transition-colors disabled:opacity-60"
+                        data-testid="diagnose-lead-submit"
+                      >
+                        {leadSubmitting ? (
+                          <>
+                            <div className="w-4 h-4 border-2 border-white border-t-transparent animate-spin" />
+                            Generating…
+                          </>
+                        ) : (
+                          <>
+                            <Download className="w-4 h-4" />
+                            Unlock PDF report
+                          </>
+                        )}
+                      </button>
+                      <div className="text-xs text-muted-foreground flex items-center gap-1.5">
+                        <Mail className="w-3 h-3" />
+                        We won't spam. One-time lead capture.
+                      </div>
+                    </div>
+                  </form>
+                )}
+              </div>
+            </section>
 
             {/* What you unlock */}
             <section className="border border-border p-8">
