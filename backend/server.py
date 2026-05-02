@@ -310,12 +310,39 @@ async def billing_status(
             "plan_id": tx.get("plan_id"),
         }
 
+    # Fast path: if the webhook already activated a subscription tied to this session
+    # (or the user already has an active subscription for this plan), consider it paid.
+    sub = await db.subscriptions.find_one(
+        {
+            "user_id": user["user_id"],
+            "plan_id": tx.get("plan_id"),
+            "status": "active",
+        },
+        {"_id": 0},
+    )
+    if sub and (sub.get("last_session_id") == session_id or sub.get("expires_at")):
+        await db.payment_transactions.update_one(
+            {"session_id": session_id},
+            {"$set": {"payment_status": "paid", "status": "complete"}},
+        )
+        return {
+            "payment_status": "paid",
+            "status": "complete",
+            "plan_id": tx.get("plan_id"),
+        }
+
+    # Otherwise, try Stripe. If it fails (e.g. platform proxy bug), fall back to pending —
+    # webhook will promote when payment actually completes.
     stripe = _stripe_client(request)
     try:
         status: CheckoutStatusResponse = await stripe.get_checkout_status(session_id)
     except Exception as e:
-        logger.exception("stripe status failed")
-        raise HTTPException(status_code=502, detail=f"Stripe status check failed: {e}")
+        logger.warning("Stripe status check failed, returning pending: %s", e)
+        return {
+            "payment_status": tx.get("payment_status") or "unpaid",
+            "status": tx.get("status") or "open",
+            "plan_id": tx.get("plan_id"),
+        }
 
     payment_status = status.payment_status
     session_status = status.status

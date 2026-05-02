@@ -5,66 +5,88 @@ SaaS web app where businesses/consultants enter a workflow + bottlenecks + basel
 
 Positioning: "Turn workflow problems into AI implementation plans with projected ROI."
 
-## User Choices (locked in)
+## User Choices
 - Stack: React + FastAPI + MongoDB
-- LLM: Claude Sonnet 4.5 via Emergent Universal LLM key
-- Web search: Perplexity Sonar (live)
-- Auth: Emergent-managed Google OAuth
-- Stripe + native PDF: Phase 2 (MVP uses browser print-to-PDF)
+- LLM: Claude Haiku 4.5 via Emergent Universal LLM key (fast, < 30s per analyze)
+- Web search: Tavily (sonar-style search) + Claude synthesis
+- Auth: Emergent-managed Google OAuth → Bearer tokens in localStorage (cookies don't work behind Cloudflare wildcard CORS)
+- Billing: Stripe Checkout (test mode)
 
 ## User Personas
-1. **Operator** — internal innovation / ops lead analyzing own workflows
-2. **Consultant / agency** — diagnosing client processes for AI implementation projects
-3. **Founder** — sizing AI implementation upside for board / investors
+1. Operator — internal innovation / ops lead
+2. Consultant / agency — diagnosing client processes
+3. Founder — sizing AI implementation upside
 
 ## Architecture
-- Frontend: React 19 + Tailwind + shadcn/ui + recharts + lenis
-- Backend: FastAPI + Motor (Mongo)
-- Integrations: emergentintegrations (Claude), Perplexity REST (sonar), Emergent OAuth
-- Design: Swiss & High-Contrast — Cabinet Grotesk + IBM Plex Sans, primary #002FA7, accent #FF3B30
+- React 19 + Tailwind + shadcn/ui + recharts + lenis
+- FastAPI + Motor (Mongo)
+- Integrations: emergentintegrations (Claude + Stripe), Tavily REST, Emergent OAuth
+- PDF: WeasyPrint (server-side HTML→PDF, inline SVG charts, no headless browser)
+- Design: Swiss High-Contrast — Cabinet Grotesk + IBM Plex Sans, Klein-blue primary #002FA7, scarlet accent #FF3B30
 
 ## Data Model
-**Mongo collections**: users, user_sessions, projects (embeds: problems[], baseline{}, recommendations[], rollout_plan{}, latest_tools{}, roi_result{}, root_causes[], risks[], assumptions[]).
+**Mongo collections**: users, user_sessions, projects, subscriptions, payment_transactions, tool_discoveries
 
-## Implemented (v1.0 - Feb 2026)
+## Implemented (v1.2 - Feb 2026)
+
+### Phase 1 (MVP)
 - Landing page (hero, features, how-it-works, CTA, lenis smooth scroll)
-- Pricing page (3-tier static)
-- Emergent Google OAuth (cookie-based session, /api/auth/session, /me, /logout)
+- Pricing page (3-tier)
+- Public `/diagnose` route (no auth required, runs analysis + ROI inline)
+- Emergent Google OAuth with Bearer-token auth
 - Dashboard (project list + delete)
-- New analysis wizard (4 steps: workflow, problems, baseline, analyze)
-- Project detail page with tabs: Recommendations | Latest tools | ROI | Rollout
-  - Tiered recommendations (quick win / mid / advanced) with fit score, pros/cons, tools, weeks
-  - Live tool discovery feed (Perplexity Sonar) with citations
-  - ROI panel with 3 scenarios + editable assumptions (live recompute) + bar/line charts
+- 4-step New Analysis wizard (workflow / problems / baseline / analyze)
+- Project detail page: tabs Recommendations | Latest tools | ROI | Rollout
+  - Tiered recommendations (quick win / mid / advanced)
+  - Live tool discovery (Tavily + Claude synthesis) with citations
+  - Editable 3-scenario ROI with live recompute + charts
   - 30-60-90 rollout, risks, assumptions
-- Boardroom-ready report page (cover, KPIs, charts, rec table, rollout, risks, final reco) with print-to-PDF
-- Settings page (profile + logout)
-- Backend graceful 502 mapping for upstream LLM/Perplexity quota issues
+- Boardroom-ready report page (HTML view)
+- Settings page (profile + plan/usage + logout)
+
+### Phase 2 (Feb 2026)
+- **Stripe billing**: 3 plans (Starter free / Operator $49 / Consultant $199)
+  - Starter limits: 3 projects/month, 5 tool-discovery runs/month
+  - Operator/Consultant: unlimited
+  - Enforcement via 402 Payment Required → toast + redirect to pricing
+  - `/api/billing/{plans, me, checkout, status/{id}}` + `/api/webhook/stripe`
+  - BillingReturn.jsx with polling UX
+  - Graceful degradation when Stripe GET fails (Emergent proxy bug) — returns DB state + webhook still promotes
+- **Native PDF export**: server-side WeasyPrint rendering at `/api/projects/{id}/report.pdf`
+  - Inline SVG ROI bar chart + 12-mo cost line chart
+  - Full KPI grid, rec table, 30/60/90, risks, assumptions, final reco
+  - ~30KB PDF output, proper fonts, boardroom-ready
+- **Public tool discovery** at `/api/public/discover-tools` — `/diagnose` results now also show 8 live Tavily-sourced AI tools + citations, non-blocking (runs in parallel with analyze)
 
 ## Backend Routes
-- POST /api/auth/session, GET /api/auth/me, POST /api/auth/logout
-- GET/POST /api/projects, GET/DELETE /api/projects/{id}
-- POST /api/projects/{id}/analyze (Claude)
-- POST /api/projects/{id}/discover-tools (Perplexity)
-- POST /api/projects/{id}/roi (deterministic)
-- GET /api/projects/{id}/report
+- Auth: POST /api/auth/session, GET /api/auth/me, POST /api/auth/logout
+- Projects: GET/POST /api/projects, GET/DELETE /api/projects/{id}
+  - POST /api/projects/{id}/{analyze, discover-tools, roi}
+  - GET /api/projects/{id}/report (JSON) + /api/projects/{id}/report.pdf
+- Public: POST /api/public/{diagnose, discover-tools}
+- Billing: GET /api/billing/{plans, me}, POST /api/billing/checkout, GET /api/billing/status/{id}
+- Webhook: POST /api/webhook/stripe
 
-## Test Status (iteration 1)
-13/17 pytest pass. 4 failures all from external credential exhaustion (Perplexity 401 insufficient_quota, Emergent LLM Universal Key budget exceeded). Backend code itself is correct — _id projection clean, cross-user isolation enforced, ROI deterministic. Action: user must top up Universal Key (Profile → Universal Key → Add Balance) AND refresh Perplexity key.
+## Test Status
+- Iteration 3: 26/27 pass (96.3%). One failure was Emergent platform Stripe proxy (POST OK / GET 404 on same session_id) — fixed by graceful degradation: billing/status now returns DB state on Stripe GET failure; webhook promotes subscriptions on real payment.
 
-## P0 Backlog
-- Top up Emergent Universal Key + Perplexity quota (user action)
-- Re-run testing agent after credentials work
-- Frontend e2e test pass (auth callback → wizard → analyze → report)
+## Known Platform Issues
+- Emergent Stripe proxy `GET /stripe/v1/checkout/sessions/{id}` returns 404 for sessions that were created via `POST` at the same proxy. Workaround implemented: `/billing/status` checks our DB first, falls back to Stripe GET, and if that fails returns cached DB state with pending status instead of 502. Webhook handler is the source of truth for paid-promotion.
 
 ## P1 Backlog
-- Stripe billing for Operator + Consultant tiers
-- Native PDF export (server-side via WeasyPrint or playwright)
 - Industry templates (real estate, legal, recruiting, ecommerce…)
-- Consultant white-label mode + client share links
+- Consultant white-label mode + client-facing share links
+- Scenario comparison side-by-side viewer
+- Email capture at end of `/diagnose` (lead-gen mode for consultants)
 
 ## P2 Backlog
 - CRM + Google Sheets export
 - Team collaboration / comments / approval workflow
 - Benchmark library by department
 - Admin tool category management
+- Auto-renewing Stripe subscriptions via Price IDs (current implementation is one-time monthly)
+
+## Security & Production Notes
+- Tokens in localStorage work fine behind Cloudflare's wildcard CORS but are XSS-vulnerable. When you move to a custom domain where frontend + backend share an origin, switch back to httpOnly cookies (5-minute change in `api.js`).
+- All Mongo queries use `{"_id": 0}` projection. User isolation via `user_id` filters on every protected route.
+- Stripe amounts are backend-only (never trusted from the client).
