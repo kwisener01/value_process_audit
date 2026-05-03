@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { api, clearToken, getToken } from "@/lib/api";
 
 const AuthContext = createContext({
@@ -39,7 +39,7 @@ export function AuthProvider({ children }) {
     refresh();
   }, [refresh]);
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
     try {
       await api.post("/auth/logout");
     } catch (err) {
@@ -48,10 +48,15 @@ export function AuthProvider({ children }) {
     clearToken();
     setUser(null);
     window.location.href = "/";
-  };
+  }, []);
+
+  const contextValue = useMemo(
+    () => ({ user, loading, refresh, logout }),
+    [user, loading, refresh, logout]
+  );
 
   return (
-    <AuthContext.Provider value={{ user, loading, refresh, logout }}>
+    <AuthContext.Provider value={contextValue}>
       {children}
     </AuthContext.Provider>
   );

@@ -151,7 +151,7 @@ export default function Project() {
         <div className="flex flex-wrap gap-2 mb-8">
           {(project.problems || []).map((p, i) => (
             <span
-              key={i}
+              key={`prob-${i}-${p.slice(0, 20)}`}
               className="inline-flex items-center gap-2 border border-border bg-paper px-3 py-1.5 text-sm"
             >
               <Zap className="w-3 h-3 text-scarlet" /> {p}

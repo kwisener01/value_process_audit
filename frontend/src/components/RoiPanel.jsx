@@ -15,6 +15,8 @@ import {
 import { toast } from "sonner";
 import { RefreshCw } from "lucide-react";
 
+const CHART_TICK = { fontSize: 12 };
+
 export default function RoiPanel({ projectId, initialRoi, onUpdate }) {
   const [roi, setRoi] = useState(initialRoi);
   const [scenario, setScenario] = useState("expected");
@@ -189,8 +191,8 @@ export default function RoiPanel({ projectId, initialRoi, onUpdate }) {
             <ResponsiveContainer>
               <BarChart data={compareData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-                <YAxis tick={{ fontSize: 12 }} />
+                <XAxis dataKey="name" tick={CHART_TICK} />
+                <YAxis tick={CHART_TICK} />
                 <Tooltip />
                 <Bar dataKey="ROI" fill="#002FA7" />
               </BarChart>
@@ -203,8 +205,8 @@ export default function RoiPanel({ projectId, initialRoi, onUpdate }) {
             <ResponsiveContainer>
               <LineChart data={costTrend}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                <XAxis dataKey="month" tick={{ fontSize: 12 }} />
-                <YAxis tick={{ fontSize: 12 }} />
+                <XAxis dataKey="month" tick={CHART_TICK} />
+                <YAxis tick={CHART_TICK} />
                 <Tooltip />
                 <Legend />
                 <Line type="monotone" dataKey="current" stroke="#FF3B30" strokeWidth={2} dot={false} />

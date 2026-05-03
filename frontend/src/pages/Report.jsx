@@ -16,6 +16,8 @@ import {
 import { ArrowLeft, Printer } from "lucide-react";
 import { toast } from "sonner";
 
+const CHART_TICK = { fontSize: 11 };
+
 export default function Report() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -178,8 +180,8 @@ export default function Report() {
                 <ResponsiveContainer>
                   <BarChart data={compareData}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                    <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-                    <YAxis tick={{ fontSize: 11 }} />
+                    <XAxis dataKey="name" tick={CHART_TICK} />
+                    <YAxis tick={CHART_TICK} />
                     <Tooltip />
                     <Bar dataKey="ROI" fill="#002FA7" />
                   </BarChart>
@@ -192,8 +194,8 @@ export default function Report() {
                 <ResponsiveContainer>
                   <LineChart data={costTrend}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                    <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-                    <YAxis tick={{ fontSize: 11 }} />
+                    <XAxis dataKey="month" tick={CHART_TICK} />
+                    <YAxis tick={CHART_TICK} />
                     <Tooltip />
                     <Legend />
                     <Line type="monotone" dataKey="Current" stroke="#FF3B30" strokeWidth={2} dot={false} />

@@ -48,6 +48,8 @@ const STEPS = [
   { n: "04", label: "Results" },
 ];
 
+const CHART_TICK = { fontSize: 12 };
+
 // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
 export default function Diagnose() {
   const navigate = useNavigate();
@@ -385,8 +387,8 @@ export default function Diagnose() {
                   <ResponsiveContainer>
                     <BarChart data={compareData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                      <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-                      <YAxis tick={{ fontSize: 12 }} />
+                      <XAxis dataKey="name" tick={CHART_TICK} />
+                      <YAxis tick={CHART_TICK} />
                       <Tooltip />
                       <Bar dataKey="ROI" fill="#002FA7" />
                     </BarChart>
