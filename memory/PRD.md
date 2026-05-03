@@ -73,11 +73,22 @@ Positioning: "Turn workflow problems into AI implementation plans with projected
 ## Known Platform Issues
 - Emergent Stripe proxy `GET /stripe/v1/checkout/sessions/{id}` returns 404 for sessions that were created via `POST` at the same proxy. Workaround implemented: `/billing/status` checks our DB first, falls back to Stripe GET, and if that fails returns cached DB state with pending status instead of 502. Webhook handler is the source of truth for paid-promotion.
 
+## Phase 3 (Feb 2026) — Fynix Rebrand + Sales-Led Hybrid
+- Full rebrand to "Fynix Systems" (logo, colors, nav, footer)
+- Legitimacy pages: About, Contact, Terms, Privacy, Refunds
+- Global "Book a call" Calendly CTAs (https://calendly.com/kevinnwisener/30min)
+- Email lead capture gate on public `/diagnose` PDF download
+- **Pricing hybrid model**: Keep $49 Operator / $199 Consultant Stripe self-serve AND
+  add "Custom Implementation" banner on /pricing with "Book a 30-min consult" → Calendly
+  (for businesses that need bespoke integrations/rollout at variable pricing)
+
 ## P1 Backlog
-- Industry templates (real estate, legal, recruiting, ecommerce…)
+- Fynix favicon pack (16x16, 32x32) from fynix-logo.png
+- Subtle phoenix watermark on executive PDF report cover
+- Admin `/admin/leads` dashboard to view captured `/diagnose` emails
+- Industry templates (Home Services, Ecommerce, Real Estate, Ops-heavy Small Teams)
 - Consultant white-label mode + client-facing share links
 - Scenario comparison side-by-side viewer
-- Email capture at end of `/diagnose` (lead-gen mode for consultants)
 
 ## P2 Backlog
 - CRM + Google Sheets export

@@ -193,8 +193,31 @@ export default function Pricing() {
           })}
         </div>
 
+        <div className="mt-16 border border-ink bg-paper p-8 md:p-10 flex flex-col md:flex-row md:items-center gap-6 md:gap-10" data-testid="custom-consult-banner">
+          <div className="flex-1">
+            <div className="overline mb-3">/ Custom implementation</div>
+            <h2 className="font-display font-black text-3xl sm:text-4xl tracking-tighter leading-[0.95] mb-3">
+              Need it built for you?
+            </h2>
+            <p className="text-muted-foreground text-base max-w-xl">
+              Every ops stack is different. Book a free 30-minute consult and we'll scope a custom
+              implementation — integrations, workflows, rollout — priced to your operation.
+            </p>
+          </div>
+          <a
+            href="https://calendly.com/kevinnwisener/30min"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="shrink-0 inline-flex items-center justify-center gap-2 h-12 px-6 bg-ink text-white text-sm font-medium hover:bg-klein transition-colors"
+            data-testid="book-consult-cta"
+          >
+            <Calendar className="w-4 h-4" />
+            Book a 30-min consult
+          </a>
+        </div>
+
         <div className="mt-8 text-xs font-mono text-muted-foreground">
-          Payments via Stripe (test mode). Card: 4242 4242 4242 4242 · any future date · any CVC · any ZIP.
+          Subscriptions billed via Stripe. Cancel any time from your dashboard.
         </div>
       </main>
       <Footer />
