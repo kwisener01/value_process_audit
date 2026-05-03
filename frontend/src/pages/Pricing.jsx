@@ -193,6 +193,21 @@ export default function Pricing() {
           })}
         </div>
 
+        <div className="mt-6 flex items-center justify-center">
+          <a
+            href="https://calendly.com/kevinnwisener/30min"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-ink transition-colors"
+            data-testid="not-sure-tier-link"
+          >
+            <span>Not sure which tier fits?</span>
+            <span className="font-medium text-ink underline underline-offset-4 decoration-klein decoration-2 group-hover:decoration-ink">
+              Talk to us for 30 min →
+            </span>
+          </a>
+        </div>
+
         <div className="mt-16 border border-ink bg-paper p-8 md:p-10 flex flex-col md:flex-row md:items-center gap-6 md:gap-10" data-testid="custom-consult-banner">
           <div className="flex-1">
             <div className="overline mb-3">/ Custom implementation</div>
